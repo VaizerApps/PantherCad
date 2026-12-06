@@ -81,7 +81,7 @@ mod view;
 
 pub use doc_state::{DocState, Snapshot};
 pub use error::{EngineError, Result};
-pub use last_used::{LastUsed, LeaderOrder, LeaderType, MLeaderOptions};
+pub use last_used::{LastUsed, LeaderOrder, LeaderType, MLeaderOptions, DimensionOptions, DimensionTolerance};
 pub use running::{PendingWindow, Running};
 pub use settings::Settings;
 pub use view::{ModelTile, ModelTiles, View};
@@ -115,6 +115,8 @@ pub struct Session {
     pub doc_epoch: u64,
     pub settings: Settings,
     pub running: Option<Running>,
+    /// Repeat interactive drawing tools started from the UI.
+    repeat_drawing: Option<String>,
     /// How many commands were started, nested transparent ones left out.
     pub commands_started: u64,
     /// How many inputs the session was given ([`Session::input`]): answers to a running command or
@@ -248,6 +250,7 @@ impl Session {
             doc_epoch: 0,
             settings: Settings::default(),
             running: None,
+            repeat_drawing: None,
             commands_started: 0,
             inputs: 0,
             command_origin: Origin::Person,

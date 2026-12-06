@@ -40,6 +40,9 @@ pub struct Dimension {
     /// "" = measured value, "<>" inside = measurement placeholder, " " = suppressed.
     #[serde(default)]
     pub text: String,
+    /// Explicit nominal dimension value, independent of the text override.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub nominal: Option<String>,
     #[serde(default = "standard")]
     pub style: String,
     #[serde(default)]

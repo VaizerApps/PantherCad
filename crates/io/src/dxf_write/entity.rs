@@ -518,7 +518,9 @@ fn write_dimension_entity(w: &mut W, d: &Drawing, e: &Entity, owner: &str, paper
             }
         };
         w.f(42, measurement);
-        if !dm.text.is_empty() {
+        if dm.nominal.is_some() && dm.text.is_empty() {
+            w.s(1, crate::dxf_read::mtext_dxf::encode_line(&g.mtext));
+        } else if !dm.text.is_empty() {
             w.s(1, crate::dxf_read::mtext_dxf::encode_line(&dm.text));
         }
         w.s(3, &dm.style);

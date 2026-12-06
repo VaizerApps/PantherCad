@@ -524,6 +524,7 @@ fn defpoints_objects(crowded: bool) -> OnDefpoints {
     let point = |p: [f64; 2]| EntityKind::Point(Point { p: Vec3::new(p[0], p[1], 0.0), angle: 0.0 });
     let at = |p: [f64; 2]| Vec3::new(p[0], p[1], 0.0);
     let measured = |kind: DimKind, defpt: [f64; 2], p13: [f64; 2], p14: [f64; 2], block: &str| Dimension {
+        nominal: None,
         kind,
         defpt: at(defpt),
         text_mid: Vec3::ZERO,
@@ -826,6 +827,7 @@ fn block_drawers() -> BlockDrawers {
     let leader = d.add(&model, Common::default(), EntityKind::MLeader(leader)).unwrap();
     // A dimension along (150, -10) to (160, -10) that draws *D9.
     let dimension = Dimension {
+        nominal: None,
         kind: DimKind::Aligned,
         defpt: Vec3::new(160.0, -10.0, 0.0),
         text_mid: Vec3::ZERO,
@@ -1011,6 +1013,7 @@ fn point_holders() -> PointHolders {
     let nested = d.add(&model, Common::default(), EntityKind::Insert(reference("BNF", [0.0, 0.0]))).unwrap();
     let hidden = d.add(&model, on_hidden(), EntityKind::Insert(reference("BQ", [50.0, 10.0]))).unwrap();
     let dimension = Dimension {
+        nominal: None,
         kind: DimKind::Aligned,
         defpt: Vec3::new(90.0, 20.0, 0.0),
         text_mid: Vec3::ZERO,
@@ -1136,6 +1139,7 @@ fn a_crossing_window_tests_the_parts_the_viewport_draws() {
     }
     d.blocks.insert("*D1".into(), std::sync::Arc::new(block));
     let dimension = Dimension {
+        nominal: None,
         kind: DimKind::Aligned,
         defpt: Vec3::new(5.0, 1.0, 0.0),
         text_mid: Vec3::ZERO,
@@ -1294,6 +1298,7 @@ fn dimension_with_its_text_on_hidden() -> (cadcraft_engine::doc::Drawing, Handle
     block.entities.push(text);
     d.blocks.insert("*D5".into(), std::sync::Arc::new(block));
     let dimension = Dimension {
+        nominal: None,
         kind: DimKind::Linear { rotation: 0.0 },
         defpt: Vec3::new(40.0, 40.0, 0.0),
         text_mid: Vec3::new(20.0, 40.0, 0.0),

@@ -16,7 +16,7 @@ fn mcp(args: &[&str], input: &str) -> Output {
         .args(args)
         // No settings folder: plain `mcp` can't find a window and serves headless, whatever the
         // ArtCraft Launcher's switch says on this computer.
-        .env("CADCRAFT_CONFIG_DIR", "")
+        .env("PANTHERCAD_CONFIG_DIR", "")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

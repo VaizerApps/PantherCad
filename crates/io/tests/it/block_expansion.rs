@@ -179,6 +179,7 @@ fn a_loop_through_a_multileader_or_proxy_graphics_is_cut_too() {
         Entity::new(
             Handle(h),
             EntityKind::Dimension(cadcraft_doc::Dimension {
+                nominal: None,
                 kind: cadcraft_doc::DimKind::Linear { rotation: 0.0 },
                 defpt: Vec3::new(100.0, 5.0, 0.0),
                 text_mid: Vec3::new(50.0, 5.0, 0.0),

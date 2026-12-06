@@ -10,6 +10,7 @@ use cadcraft_render::{DisplayList, Kind, Options, build, dimension_geometry};
 /// A linear dimension from (0, 0) to (10, 0) with its line at y = 5, in style "Fill".
 fn dimension() -> Dimension {
     Dimension {
+        nominal: None,
         kind: DimKind::Linear { rotation: 0.0 },
         defpt: Vec3::new(0.0, 5.0, 0.0),
         text_mid: Vec3::ZERO,

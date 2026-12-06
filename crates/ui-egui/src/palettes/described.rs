@@ -60,7 +60,143 @@ pub(super) fn groups(ui: &mut egui::Ui, d: &Drawing, desc: &Description, ids: &[
     let rows = Rows { d, ids, angles: &angles, text_style: text_style.as_deref() };
     for g in typed {
         group(ui, g.name);
+        if g.name == "Tolerances" {
+            let value = |key: &str| {
+                g.rows.iter()
+                    .find(|r| r.key == key && !r.varies)
+                    .map(|r| r.value.clone())
+                    .unwrap_or(Value::Null)
+            };
+
+            let enabled = value("tolerance").as_bool().unwrap_or(false);
+            let limits = value("limits").as_bool().unwrap_or(false);
+            let upper = value("tolPlus").as_f64().unwrap_or(0.0);
+            let lower = value("tolMinus").as_f64().unwrap_or(0.0);
+
+            let mode_id = ui.scope_id().with(("tolerance-mode", ids));
+            let separate = ui.data_mut(|data| {
+                data.get_temp::<bool>(mode_id).unwrap_or(false)
+            });
+
+            let mode = if limits {
+                "Limits"
+            } else if !enabled {
+                "None"
+            } else if !separate && upper >= 0.0 && (upper - lower).abs() < 1e-12 {
+                "Symmetric"
+            } else {
+                "Deviation"
+            };
+
+            ui.horizontal(|ui| {
+                ui.label(crate::i18n::t("Tolerance method"));
+                ui.menu_button(crate::i18n::t(mode), |ui| {
+                    for choice in [
+                        "None",
+                        "Symmetric",
+                        "Deviation",
+                        "Limits",
+                    ] {
+                        if ui.button(crate::i18n::t(choice)).clicked() {
+                            ui.data_mut(|data| {
+                                data.insert_temp(
+                                    mode_id,
+                                    choice == "Deviation",
+                                );
+                            });
+                            let params = match choice {
+                                "Symmetric" => json!({
+                                    "handles": ids,
+                                    "tolerance": true,
+                                    "limits": false,
+                                    "tolPlus": upper.abs(),
+                                    "tolMinus": upper.abs(),
+                                    "tolScale": 0.6,
+                                    "tolJust": 1
+                                }),
+                                "Deviation" => json!({
+                                    "handles": ids,
+                                    "tolerance": true,
+                                    "limits": false,
+                                    "tolScale": 0.6,
+                                    "tolJust": 1
+                                }),
+                                "Limits" => json!({
+                                    "handles": ids,
+                                    "tolerance": false,
+                                    "limits": true
+                                }),
+                                _ => json!({
+                                    "handles": ids,
+                                    "tolerance": false,
+                                    "limits": false
+                                }),
+                            };
+                            *edit = Some(Edit {
+                                params,
+                                label: "Tolerances",
+                            });
+                            ui.close();
+                        }
+                    }
+                });
+            });
+            if enabled && !limits {
+                let fields = if mode == "Symmetric" {
+                    vec![("Tolerance (±)", "symmetric", upper)]
+                } else {
+                    vec![
+                        ("Upper deviation", "upper", upper),
+                        ("Lower deviation", "lower", -lower),
+                    ]
+                };
+
+                for (label, key, current) in fields {
+                    ui.horizontal(|ui| {
+                        ui.label(crate::i18n::t(label));
+                        let id = ui.scope_id().with(("panther-tol", key, ids));
+                        let shown = current.to_string();
+                        if let Some(v) = number(edit_field(ui, id, shown), bad) {
+                            if v.is_finite() {
+                                let params = match key {
+                                    "symmetric" => json!({
+                                        "handles": ids,
+                                        "tolPlus": v.abs(),
+                                        "tolMinus": v.abs()
+                                    }),
+                                    "upper" => json!({
+                                        "handles": ids,
+                                        "tolPlus": v
+                                    }),
+                                    _ => json!({
+                                        "handles": ids,
+                                        "tolMinus": -v
+                                    }),
+                                };
+                                *edit = Some(Edit {
+                                    params,
+                                    label: "Tolerances",
+                                });
+                            }
+                        }
+                    });
+                }
+            }
+        }
         for row in &g.rows {
+            if g.name == "Tolerances"
+                && matches!(row.key, "tolPlus" | "tolMinus")
+                && g.rows.iter().any(|r| {
+                    r.key == "tolerance"
+                        && r.value.as_bool() == Some(true)
+                })
+                && !g.rows.iter().any(|r| {
+                    r.key == "limits"
+                        && r.value.as_bool() == Some(true)
+                })
+            {
+                continue;
+            }
             // The row's label names its value field and menu for screen readers.
             ui.name_inputs(crate::i18n::t(row.label).to_string(), |ui| described_row(ui, &rows, row, edit, bad));
         }
@@ -136,6 +272,34 @@ fn described_row(ui: &mut egui::Ui, rows: &Rows<'_>, row: &Row, edit: &mut Optio
         }
         let id = ui.scope_id().with(("described", key, ids));
         match row.kind {
+            Kind::Text if key == "prefix" => {
+                egui::ComboBox::from_id_salt(id.with("prefix_menu"))
+                        .selected_text("")
+                        .width(24.0)
+                        .show_ui(ui, |ui| {
+                    for (label, value) in [
+                        ("No prefix", ""),
+                        ("⌀ – Diameter", "%%c"),
+                        ("R – Radius", "R"),
+                        ("S⌀ – Spherical diameter", "S%%c"),
+                        ("SR – Spherical radius", "SR"),
+                        ("M – Metric thread", "M"),
+                        ("□ – Square", "□"),
+                        ("± – Plus-minus", "%%p"),
+                        ("≈ – Approximate", "≈"),
+                        ("≠ – Not equal", "≠"),
+                        ("Δ – Difference", "Δ"),
+                    ] {
+                        if ui.button(crate::i18n::t(label)).clicked() {
+                            picked = Some(json!(value));
+                            ui.close();
+                        }
+                    }
+                });
+                if let Some(v) = edit_field(ui, id, shown) {
+                    picked = Some(Value::String(v));
+                }
+            }
             Kind::Text | Kind::Contents => picked = edit_field(ui, id, shown).map(Value::String),
             Kind::Number | Kind::Distance => picked = number(edit_field(ui, id, shown), bad).map(|v| json!(v)),
             Kind::Angle | Kind::Direction => {

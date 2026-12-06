@@ -39,6 +39,7 @@ const SET_KEYS: &[&str] = &[
     "annotative",
     "dimStyle",
     "textOverride",
+    "nominal",
     "textRotation",
     "textPositionX",
     "textPositionY",
@@ -757,7 +758,22 @@ fn dimension<'c>(dm: &mut Dimension, c: &'c Call<'_>, h: Handle, used: &mut Used
     let before = dm.clone();
     if let Some(v) = str_param(p, "textOverride") {
         dm.text = v.to_string();
+        dm.nominal = None;
         used.insert("textOverride");
+    }
+    if let Some(v) = str_param(p, "nominal") {
+        if v.is_empty() {
+            dm.nominal = None;
+            dm.text.clear();
+            used.insert("nominal");
+        } else if v.len() <= 128
+            && v.trim().replace(',', ".")
+                .parse::<f64>().is_ok_and(|n| n.is_finite())
+        {
+            dm.nominal = Some(v.trim().to_string());
+            dm.text.clear();
+            used.insert("nominal");
+        }
     }
     if let Some(st) = &c.dim_style {
         dm.style.clone_from(st);

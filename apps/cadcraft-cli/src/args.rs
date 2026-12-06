@@ -114,7 +114,7 @@ pub(crate) struct ConvertArgs {
 
 /// The settings the desktop app reads from its environment, for the subcommands that draw or run
 /// commands. A variable is the flag's fallback; an empty one counts as unset, except
-/// `CADCRAFT_CONFIG_DIR`.
+/// `PANTHERCAD_CONFIG_DIR`.
 #[derive(Args)]
 #[command(next_help_heading = "Settings")]
 pub(crate) struct Settings {
@@ -123,7 +123,7 @@ pub(crate) struct Settings {
     // Not RFC-0012 rule 1.7's "an empty variable counts as unset": an empty value is the
     // documented way to run with no settings folder (isolated runs, tests), and it predates the
     // CLI port. Keep it out of any blanket treatment of empty variables.
-    #[arg(long, value_name = "DIR", env = "CADCRAFT_CONFIG_DIR", value_parser = OsStringValueParser::new().map(PathBuf::from))]
+    #[arg(long, value_name = "DIR", env = "PANTHERCAD_CONFIG_DIR", value_parser = OsStringValueParser::new().map(PathBuf::from))]
     pub(crate) config_dir: Option<PathBuf>,
     /// The font that replaces a missing one (FONTALT)
     #[arg(long, value_name = "FONT", env = "CADCRAFT_FONTALT")]
@@ -611,7 +611,7 @@ pub(crate) fn parse(args: &[OsString]) -> Result<Cli, clap::Error> {
     parse_with(command(|k| std::env::var_os(k)), args)
 }
 
-/// The command line. An empty or blank variable counts as unset, except `CADCRAFT_CONFIG_DIR`:
+/// The command line. An empty or blank variable counts as unset, except `PANTHERCAD_CONFIG_DIR`:
 /// empty means no settings folder. `var` looks a variable up.
 fn command(var: impl Fn(&OsStr) -> Option<OsString> + Copy) -> clap::Command {
     let blank = move |a: clap::Arg| if a.get_id() == "config_dir" { a } else { blank_env_is_unset(a, var) };
@@ -879,7 +879,7 @@ mod tests {
         for sub in cmd.get_subcommands().filter(|s| s.get_arguments().any(|a| a.get_id() == "fontalt")) {
             let env = |id: &str| sub.get_arguments().find(|a| a.get_id() == id).and_then(|a| a.get_env());
             assert_eq!((env("fontalt"), env("fontfallback")), (None, None), "{}", sub.get_name());
-            assert_eq!(env("config_dir"), Some(OsStr::new("CADCRAFT_CONFIG_DIR")), "{}", sub.get_name());
+            assert_eq!(env("config_dir"), Some(OsStr::new("PANTHERCAD_CONFIG_DIR")), "{}", sub.get_name());
         }
     }
 

@@ -1215,6 +1215,7 @@ mod tests {
         // Dimensions that draw B and N, and a multileader that draws B.
         let dimension = |block: &str| {
             let kind = EntityKind::Dimension(crate::Dimension {
+                nominal: None,
                 kind: crate::DimKind::Aligned,
                 defpt: Vec3::new(5.0, 1.0, 0.0),
                 text_mid: Vec3::ZERO,
@@ -1311,6 +1312,7 @@ mod tests {
         let ins = |block: &str| Entity::new(crate::Handle(9), EntityKind::Insert(crate::Insert { block: block.into(), ..crate::Insert::default() }));
         let dimension = |block: &str| {
             let kind = EntityKind::Dimension(crate::Dimension {
+                nominal: None,
                 kind: crate::DimKind::Aligned,
                 defpt: Vec3::new(5.0, 1.0, 0.0),
                 text_mid: Vec3::ZERO,

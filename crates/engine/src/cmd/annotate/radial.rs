@@ -47,7 +47,7 @@ impl RadialM {
     }
     fn kind(&self, s: &Session, c: Vec2, r: f64, at: Vec2) -> EntityKind {
         let pt = c + (at - c).normalized() * r;
-        let k = self.text.apply(if self.diameter {
+        let k = self.text.apply_with_options(s, if self.diameter {
             dim(s, DimKind::Diameter, c + (c - pt), Vec2::ZERO, Vec2::ZERO, pt, "")
         } else {
             dim(s, DimKind::Radius, c, Vec2::ZERO, Vec2::ZERO, pt, "")

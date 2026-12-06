@@ -41,6 +41,22 @@ pub(super) fn edit_text_at(app: &mut CadApp, p: Vec2) -> bool {
     if is_text != Some(true) {
         return false;
     }
+    let dimension = cadcraft_engine::cmd::curves::pick_at(
+        &app.session, p
+    ).filter(|&h| {
+        app.session.doc().ok()
+            .and_then(|d| d.entity(h))
+            .is_some_and(|e| matches!(
+                &e.kind, EntityKind::Dimension(_)
+            ))
+    });
+
+    if let Some(h) = dimension {
+        app.session.set_selection(vec![h]);
+        app.ui.dialog = Some(format!("dimedit:{}", h.hex()));
+        return true;
+    }
+
     app.start("textedit");
     if let Err(e) = app.session.input(Input::Point(p)) {
         app.session.echo(e.to_string());

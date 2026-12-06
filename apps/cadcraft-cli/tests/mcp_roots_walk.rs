@@ -51,7 +51,7 @@ impl Server {
             .arg("mcp")
             .args(args)
             .current_dir(cwd)
-            .env("CADCRAFT_CONFIG_DIR", config)
+            .env("PANTHERCAD_CONFIG_DIR", config)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())

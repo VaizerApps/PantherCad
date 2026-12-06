@@ -3,6 +3,7 @@ use cadcraft_geom::Vec3;
 
 fn lin(p1: (f64, f64), p2: (f64, f64), on: (f64, f64), rot: f64) -> Dimension {
     Dimension {
+        nominal: None,
         kind: DimKind::Linear { rotation: rot },
         defpt: Vec3::new(on.0, on.1, 0.0),
         text_mid: Vec3::ZERO,
@@ -547,7 +548,7 @@ fn tolerance_and_limits() {
         }),
         1.0,
     );
-    assert_eq!(sym.value, "10.00±0.05");
+    assert_eq!(sym.value, "10.00 ±0.05");
     let dev = dimension_geometry(
         &d,
         &st_with(|s| {
@@ -559,8 +560,8 @@ fn tolerance_and_limits() {
         }),
         1.0,
     );
-    assert_eq!(dev.value, "10.00+0.1/-0.2");
-    assert!(dev.mtext.contains("\\S+0.1^-0.2;"));
+    assert_eq!(dev.value, "10.00 +0.1/−0.2");
+    assert!(dev.mtext.contains("\\S+0.1^−0.2;"));
     // Stacked: the text extends above and below a single line of text.
     let plain = dimension_geometry(&d, &st_with(|s| s.decimals = 2), 1.0);
     assert!(bbox(&dev.text).height() > bbox(&plain.text).height() * 1.3);
@@ -701,7 +702,7 @@ fn radial_dimpost_keeps_jogged_radius_tolerances_and_alternate_units() {
         alt_post: "ALT <>".into(),
         ..DimStyle::default()
     };
-    assert_eq!(dimension_geometry(&d, &st, 1.0).value, "PAIR 5.0 REF±0.1 REF [ALT 10.0]");
+    assert_eq!(dimension_geometry(&d, &st, 1.0).value, "PAIR 5.0 REF ±0.1 REF [ALT 10.0]");
 }
 
 #[test]

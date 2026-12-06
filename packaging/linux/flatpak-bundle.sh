@@ -11,12 +11,12 @@
 # `appstreamcli compose`; the freedesktop runtime and SDK named in the manifest are
 # installed per-user from Flathub. Unless --no-test, the bundle is then installed per-user and
 # `cadcraft-cli --version` is run inside the sandbox as a smoke test.
-# Manifest: packaging/linux/flatpak/ai.storyteller.cadcraft.bundle.yml.
+# Manifest: packaging/linux/flatpak/org.blackpanther.panthercad.bundle.yml.
 set -euo pipefail
 # shellcheck source=../env.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../env.sh"
 HERE="$ROOT/packaging/linux"
-APP_ID=ai.storyteller.cadcraft
+APP_ID=org.blackpanther.panthercad
 FLATPAK_ID="$APP_ID"
 # The remote indexes both app IDs on the stable ref branch; IDs isolate installations.
 FLATPAK_BRANCH=stable
@@ -70,14 +70,14 @@ case "${1-}" in
   # plain version query answers without touching any profile.
   --launch-profile | --version | -V) exec /app/libexec/cadcraft "$@" ;;
 esac
-profile_base="${XDG_DATA_HOME:-${HOME:?HOME is required}/.var/app/ai.storyteller.cadcraft.nightly/data}"
+profile_base="${XDG_DATA_HOME:-${HOME:?HOME is required}/.var/app/org.blackpanther.panthercad.nightly/data}"
 exec /app/libexec/cadcraft \
   --launch-profile nightly-v1 --profile-root "$profile_base/cadcraft-nightly" -- "$@"
 WRAPPER
   chmod 755 "$WORK/stage/bin/cadcraft"
   sed -e "s|^Icon=$APP_ID$|Icon=$FLATPAK_ID|" \
       -e "s|^Name=CADCraft$|Name=CADCraft Nightly|" \
-      -e 's|^StartupWMClass=.*|StartupWMClass=ai.storyteller.cadcraft.nightly-v1|' \
+      -e 's|^StartupWMClass=.*|StartupWMClass=org.blackpanther.panthercad.nightly-v1|' \
       -e '/^MimeType=/d' \
       "$WORK/stage/share/applications/$APP_ID.desktop" >"$WORK/stage/share/applications/$FLATPAK_ID.desktop"
   rm -f "$WORK/stage/share/applications/$APP_ID.desktop"

@@ -1029,6 +1029,7 @@ fn add_associated_dimension(d: &mut Drawing, a: cadcraft_doc::Handle, b: cadcraf
     use cadcraft_geom::Vec3;
     let at = |point: &str, handle| DimAssoc { point: point.into(), handle, snap: AssocSnap::Mid };
     let dm = Dimension {
+        nominal: None,
         kind: DimKind::Linear { rotation: 0.0 },
         defpt: Vec3::new(5.0, -3.0, 0.0),
         text_mid: Vec3::ZERO,

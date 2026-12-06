@@ -19,6 +19,7 @@ fn height_written(style_scale: f64, overrides: serde_json::Value) -> f64 {
     let mut d = Drawing::new_imperial();
     d.dim_styles.iter_mut().for_each(|s| s.scale = style_scale);
     let dm = Dimension {
+        nominal: None,
         kind: DimKind::Linear { rotation: 0.0 },
         defpt: Vec3::new(15.0, 5.0, 0.0),
         text_mid: Vec3::ZERO,
@@ -59,6 +60,7 @@ fn angular_drawing(separator_override: Option<&str>) -> Drawing {
     d.dim_styles.push(DimStyle { name: "Comma".into(), decimal_separator: ",".into(), angular_decimals: 1, ..DimStyle::default() });
     let angle = 39.4_f64.to_radians();
     let mut dm = Dimension {
+        nominal: None,
         kind: DimKind::Angular3P,
         defpt: Vec3::new(50.0 * (angle / 2.0).cos(), 50.0 * (angle / 2.0).sin(), 0.0),
         text_mid: Vec3::ZERO,
@@ -159,6 +161,7 @@ fn posted_angular_drawing(kind: DimKind, points: [Vec3; 5], post: &str) -> Drawi
     });
     let [p13, p14, p15, p16, defpt] = points;
     let dm = Dimension {
+        nominal: None,
         kind,
         defpt,
         text_mid: Vec3::ZERO,

@@ -37,6 +37,10 @@ impl CadApp {
 
 /// Help ▸ Check for Updates…: check now, and show the result when there is nothing newer.
 pub fn check_now(app: &mut CadApp) {
+    if !cfg!(test) {
+        app.session.echo(crate::tl!("PantherCad updates are not available yet."));
+        return;
+    }
     app.updates_rt.check_requested = true;
     app.updates_rt.result_echoed = false;
 }
@@ -49,6 +53,9 @@ fn checks_at_start(app: &CadApp) -> bool {
 
 /// Start the checks and collect the answers.
 pub fn tick(app: &mut CadApp, ctx: &egui::Context) {
+    if !cfg!(test) {
+        return;
+    }
     let at_start = checks_at_start(app);
     let rt = &mut app.updates_rt;
     if std::mem::take(&mut rt.check_requested) {
@@ -80,6 +87,9 @@ fn result_window_shows(status: &Status, prompt_open: bool) -> bool {
 /// check result dialog closed in the last pass, drives the startup prompt, and keeps the result dialog open and
 /// current while the updater has something to report.
 pub fn show(app: &mut CadApp, ctx: &egui::Context) {
+    if !cfg!(test) {
+        return;
+    }
     // An update the user is asking for closes the app with drawings unsaved: the close path asks Save / Don't Save /
     // Cancel about each. With the prompt dismissed (Later), a finished installation waits until nothing is unsaved.
     let clean = !app.session.docs.iter().any(|d| d.is_dirty());

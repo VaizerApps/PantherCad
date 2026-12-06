@@ -66,6 +66,7 @@ fn dimension_insertion_point_moves_its_block_in_extents() {
         blk.entities.push(on_layer("0", line((850.0, 920.0), (860.0, 920.0)), 2));
         d.blocks.insert("*D1".into(), std::sync::Arc::new(blk));
         let dm = Dimension {
+            nominal: None,
             kind: DimKind::Aligned,
             defpt: Vec3::new(5.0, 1.0, 0.0),
             text_mid: Vec3::ZERO,
@@ -277,6 +278,7 @@ fn transform_arc_mirror_keeps_shape() {
 fn mirroring_a_rotated_dimension_reflects_its_direction() {
     let dim = |kind: DimKind, marks: DimMarks| {
         EntityKind::Dimension(Dimension {
+            nominal: None,
             kind,
             defpt: Vec3::ZERO,
             text_mid: Vec3::ZERO,
@@ -728,6 +730,7 @@ fn invisible_dimblock_entity_is_ignored_in_dimension_extents() {
             &Space::Model,
             Common::default(),
             EntityKind::Dimension(Dimension {
+                nominal: None,
                 kind: DimKind::Linear { rotation: 0.0 },
                 defpt: Vec3::new(1.0, 1.0, 0.0),
                 text_mid: Vec3::new(0.5, 1.0, 0.0),
@@ -842,6 +845,7 @@ fn parent_of_dimension_and_insert(dimension_first: bool) -> Drawing {
     b.entities.push(Entity::new(Handle(2), EntityKind::AttDef(a)));
     d.blocks.insert("B".into(), std::sync::Arc::new(b));
     let dim = EntityKind::Dimension(Dimension {
+        nominal: None,
         kind: DimKind::Linear { rotation: 0.0 },
         defpt: Vec3::new(1.0, 1.0, 0.0),
         text_mid: Vec3::new(0.5, 1.0, 0.0),

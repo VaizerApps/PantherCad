@@ -8,6 +8,7 @@ use cadcraft_geom::Vec3;
 fn the_text_below_the_dimension_line_is_a_second_mtext() {
     let mut d = Drawing::new_metric();
     let dm = Dimension {
+        nominal: None,
         kind: DimKind::Linear { rotation: 0.0 },
         defpt: Vec3::new(50.0, 20.0, 0.0),
         text_mid: Vec3::ZERO,

@@ -28,7 +28,7 @@
 //! an AMD driver crashes inside it (#31), the fallback is WARP. A start that works today makes only
 //! the first attempt, and the check.
 //!
-//! `WGPU_BACKEND` limits every attempt to its backends, and `CADCRAFT_STENCIL` fixes the stencil
+//! `WGPU_BACKEND` limits every attempt to its backends, and `PANTHERCAD_STENCIL` fixes the stencil
 //! buffer. Nothing is remembered between starts: a failed attempt costs a fraction of a second, and
 //! a remembered choice would keep a lesser renderer after a failure that happened once.
 
@@ -94,7 +94,7 @@ impl std::fmt::Display for Attempt {
 }
 
 /// The attempts in order (see the module docs). `first`: the backends the start is configured with;
-/// `requested`: they are `WGPU_BACKEND`'s, which every attempt keeps; `stencil`: `CADCRAFT_STENCIL`.
+/// `requested`: they are `WGPU_BACKEND`'s, which every attempt keeps; `stencil`: `PANTHERCAD_STENCIL`.
 pub(crate) fn attempts(first: Backends, requested: bool, stencil: Switch) -> Vec<Attempt> {
     let mut adapters = vec![(first, false)];
     if !requested && first.contains(Backends::GL) && first != Backends::GL {
@@ -298,7 +298,7 @@ fn software_adapter(adapters: &[wgpu::Adapter], surface: Option<&wgpu::Surface<'
 
 /// Run eframe with each attempt in turn until one starts the window, then build the app with
 /// `create`. `options` are as configured (their backends are `WGPU_BACKEND`'s or the platform's),
-/// `stencil` is `CADCRAFT_STENCIL`. A failed attempt is dropped with its window before any app
+/// `stencil` is `PANTHERCAD_STENCIL`. A failed attempt is dropped with its window before any app
 /// exists; an error once the app was created ends the start, as before. When every attempt failed,
 /// the first one's error is returned: it is the one the start as it always was would have given.
 pub(crate) fn run_native(name: &str, options: eframe::NativeOptions, stencil: Switch, create: Creator<'_>) -> eframe::Result {
@@ -414,7 +414,7 @@ impl Started {
     }
 }
 
-/// A test switch read only by debug builds: `CADCRAFT_GRAPHICS_FAULT=<attempt>:<step>[,...]` fails
+/// A test switch read only by debug builds: `PANTHERCAD_GRAPHICS_FAULT=<attempt>:<step>[,...]` fails
 /// the attempt at that position in [`attempts`] (from 0) at `adapter` (its adapter is refused),
 /// `draw` or `stencil` ([`check`]'s pass without or with the stencil buffer), or `canvas` (the
 /// canvas's pipelines), so each fallback can be run on a machine whose graphics work.
@@ -423,7 +423,7 @@ mod fault {
 
     #[cfg(debug_assertions)]
     fn asked(index: usize, step: &str) -> bool {
-        listed(std::env::var("CADCRAFT_GRAPHICS_FAULT").ok().as_deref(), index, step)
+        listed(std::env::var("PANTHERCAD_GRAPHICS_FAULT").ok().as_deref(), index, step)
     }
 
     #[cfg(not(debug_assertions))]
@@ -441,13 +441,13 @@ mod fault {
         if asked(index, "adapter")
             && let WgpuSetup::CreateNew(create) = &mut options.wgpu_options.wgpu_setup
         {
-            let refuse = |_: &[wgpu::Adapter], _: Option<&wgpu::Surface<'_>>| Err("refused by CADCRAFT_GRAPHICS_FAULT".to_owned());
+            let refuse = |_: &[wgpu::Adapter], _: Option<&wgpu::Surface<'_>>| Err("refused by PANTHERCAD_GRAPHICS_FAULT".to_owned());
             create.native_adapter_selector = Some(Arc::new(refuse) as NativeAdapterSelectorMethod);
         }
     }
 
     pub(super) fn check(index: usize, stencil: Option<wgpu::TextureFormat>) -> Result<(), CheckFailed> {
-        let fail = |failure, step| CheckFailed { failure, message: format!("the {step} check failed (CADCRAFT_GRAPHICS_FAULT)") };
+        let fail = |failure, step| CheckFailed { failure, message: format!("the {step} check failed (PANTHERCAD_GRAPHICS_FAULT)") };
         if asked(index, "draw") {
             return Err(fail(Failure::Adapter, "draw"));
         }
@@ -458,7 +458,7 @@ mod fault {
     }
 
     pub(super) fn canvas(index: usize) -> Option<String> {
-        asked(index, "canvas").then(|| "refused by CADCRAFT_GRAPHICS_FAULT".to_owned())
+        asked(index, "canvas").then(|| "refused by PANTHERCAD_GRAPHICS_FAULT".to_owned())
     }
 }
 
@@ -487,7 +487,7 @@ mod tests {
 
     /// The first attempt is the start as it always was; OpenGL alone comes only where it was one of
     /// several, then the same backends on a software adapter, each with and then without a stencil
-    /// buffer. `WGPU_BACKEND` keeps its backends on every attempt, and `CADCRAFT_STENCIL` its choice.
+    /// buffer. `WGPU_BACKEND` keeps its backends on every attempt, and `PANTHERCAD_STENCIL` its choice.
     #[test]
     fn the_attempts_begin_with_the_start_as_it_was_and_keep_explicit_choices() {
         let linux = attempts(ANY, false, Switch::Default);
@@ -498,7 +498,7 @@ mod tests {
         // WGPU_BACKEND=vulkan,gl: no attempt leaves its backends.
         assert!(attempts(ANY, true, Switch::Default).iter().all(|a| a.backends == ANY));
         assert_eq!(attempts(Backends::GL, false, Switch::Default).len(), 4, "OpenGL alone is already the first");
-        // CADCRAFT_STENCIL: off is never on, on is never dropped.
+        // PANTHERCAD_STENCIL: off is never on, on is never dropped.
         assert!(attempts(ANY, false, Switch::Off).iter().all(|a| !a.stencil));
         assert!(attempts(ANY, false, Switch::On).iter().all(|a| a.stencil));
         assert_eq!(attempts(ANY, false, Switch::On).len() * 2, linux.len());
@@ -518,7 +518,7 @@ mod tests {
         assert_eq!(next_key("vulkan+gl software", Failure::Adapter), None);
         assert_eq!(next_key("vulkan+gl software no-stencil", Failure::Stencil), None);
         assert_eq!(next(&list, list.len(), Failure::Stencil), None);
-        // CADCRAFT_STENCIL=1: a stencil failure has no twin to fall back to, so the next adapter.
+        // PANTHERCAD_STENCIL=1: a stencil failure has no twin to fall back to, so the next adapter.
         let on = attempts(Backends::DX12, false, Switch::On);
         assert_eq!(next(&on, 0, Failure::Stencil), Some(1));
         assert!(on[1].software);

@@ -44,7 +44,7 @@ const POINT_SIZE: f32 = 1.5;
 /// queued behind the one on screen; Windows DX12 honours one). `low_latency` (the
 /// app passes it on Linux/BSD) prefers a mode that never queues: `AutoNoVsync` picks Immediate,
 /// then Mailbox, then falls back to FIFO, so it is valid on every surface; under a compositor the
-/// compositor still syncs to the display. `vsync` is the `CADCRAFT_VSYNC` override: `1`/`on`
+/// compositor still syncs to the display. `vsync` is the `PANTHERCAD_VSYNC` override: `1`/`on`
 /// forces FIFO (tear-free without a compositor), `0`/`off` forces the low-latency mode.
 pub fn surface_config(vsync: Switch, low_latency: bool) -> egui_wgpu::SurfaceConfig {
     let no_vsync = !vsync.or(!low_latency);

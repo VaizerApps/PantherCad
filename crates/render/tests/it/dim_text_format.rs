@@ -7,6 +7,7 @@ use cadcraft_render::dimension_geometry;
 
 fn linear(len: f64) -> Dimension {
     Dimension {
+        nominal: None,
         kind: DimKind::Linear { rotation: 0.0 },
         defpt: Vec3::new(0.0, 5.0, 0.0),
         text_mid: Vec3::ZERO,
@@ -38,15 +39,15 @@ fn text(d: &Dimension, vars: serde_json::Value) -> String {
 fn dimrnd_rounds_neither_tolerances_nor_alternate_units() {
     let d = linear(10.3);
     let tol = serde_json::json!({"DIMRND": 0.5, "DIMDEC": 2, "DIMTOL": 1, "DIMTP": 0.1, "DIMTM": 0.1, "DIMTDEC": 2});
-    assert_eq!(text(&d, tol), "10.50±0.10");
+    assert_eq!(text(&d, tol), "10.50 ±0.10");
     let dev = serde_json::json!({"DIMRND": 0.5, "DIMDEC": 2, "DIMTOL": 1, "DIMTP": 0.1, "DIMTM": 0.2, "DIMTDEC": 2});
-    assert_eq!(text(&d, dev), "10.50+0.10/-0.20");
+    assert_eq!(text(&d, dev), "10.50 +0.10/−0.20");
     // Tolerance zeros follow DIMTZIN, not DIMZIN.
     let tzin = serde_json::json!({"DIMZIN": 8, "DIMDEC": 2, "DIMTOL": 1, "DIMTP": 0.1, "DIMTM": 0.1, "DIMTDEC": 2});
-    assert_eq!(text(&d, tzin.clone()), "10.3±0.10");
+    assert_eq!(text(&d, tzin.clone()), "10.3 ±0.10");
     let mut tzin8 = tzin;
     tzin8["DIMTZIN"] = 8.into();
-    assert_eq!(text(&d, tzin8), "10.3±0.1");
+    assert_eq!(text(&d, tzin8), "10.3 ±0.1");
 
     // 10.3 in = 261.62 mm: DIMRND 0.5 rounds the primary value only.
     assert_eq!(text(&d, serde_json::json!({"DIMRND": 0.5, "DIMDEC": 1, "DIMALT": 1})), "10.5 [261.62]");
@@ -133,4 +134,134 @@ fn angular_zero_suppression_works_with_a_decimal_comma() {
 fn angular_decimal_separator_keeps_dms_notation() {
     let d = angular(45.5125_f64.to_radians());
     assert_eq!(text(&d, serde_json::json!({"DIMAUNIT": 1, "DIMADEC": 3, "DIMDSEP": ","})), "45°30'45\"");
+}
+
+
+#[test]
+fn panthercad_signed_tolerances() {
+    let d = linear(50.0);
+
+    for (upper, lower, expected) in [
+        (0.01, 0.02, "50 +0.01/−0.02"),
+        (0.01, 0.0, "50 +0.01/0.00"),
+        (-0.01, 0.02, "50 −0.01/−0.02"),
+        (0.02, -0.01, "50 +0.02/+0.01"),
+    ] {
+        let vars = serde_json::json!({
+            "DIMDEC": 0,
+            "DIMTOL": 1,
+            "DIMTP": upper,
+            "DIMTM": lower,
+            "DIMTDEC": 2,
+            "DIMTZIN": 0
+        });
+        assert_eq!(text(&d, vars), expected);
+    }
+}
+
+#[test]
+fn panthercad_symmetric_tolerance() {
+    let d = linear(50.0);
+    let vars = serde_json::json!({
+        "DIMDEC": 0,
+        "DIMTOL": 1,
+        "DIMTP": 0.1,
+        "DIMTM": 0.1,
+        "DIMTDEC": 1
+    });
+    assert_eq!(text(&d, vars), "50 ±0.1");
+}
+
+#[test]
+fn panthercad_prefix_and_tolerance() {
+    let d = linear(50.0);
+    let vars = serde_json::json!({
+        "DIMDEC": 0,
+        "DIMPOST": "M<>",
+        "DIMTOL": 1,
+        "DIMTP": 0.01,
+        "DIMTM": 0.02,
+        "DIMTDEC": 2
+    });
+    assert_eq!(text(&d, vars), "M50 +0.01/−0.02");
+}
+
+#[test]
+fn panthercad_custom_nominal_and_tolerance() {
+    let mut d = linear(50.0);
+    d.nominal = Some("48".into());
+
+    let vars = serde_json::json!({
+        "DIMDEC": 0,
+        "DIMPOST": "M<>",
+        "DIMTOL": 1,
+        "DIMTP": 0.01,
+        "DIMTM": 0.02,
+        "DIMTDEC": 2
+    });
+
+    assert_eq!(text(&d, vars), "M48 +0.01/−0.02");
+}
+
+#[test]
+fn panthercad_decimal_comma_tolerance() {
+    let d = linear(50.0);
+    let vars = serde_json::json!({
+        "DIMDEC": 0,
+        "DIMDSEP": ",",
+        "DIMTOL": 1,
+        "DIMTP": 0.01,
+        "DIMTM": 0.02,
+        "DIMTDEC": 2
+    });
+    assert_eq!(text(&d, vars), "50 +0,01/−0,02");
+}
+
+#[test]
+fn panthercad_legacy_text_override() {
+    let mut d = linear(50.0);
+    let vars = serde_json::json!({
+        "DIMDEC": 0,
+        "DIMTOL": 1,
+        "DIMTP": 0.01,
+        "DIMTM": 0.02,
+        "DIMTDEC": 2
+    });
+
+    d.text = "48".into();
+    assert_eq!(text(&d, vars.clone()), "48");
+
+    d.text = "REFERENCE".into();
+    assert_eq!(text(&d, vars.clone()), "REFERENCE");
+
+    d.text = " ".into();
+    assert_eq!(text(&d, vars.clone()), "");
+
+    d.text = "REF <>".into();
+    assert_eq!(text(&d, vars), "REF 50 +0.01/−0.02");
+}
+
+#[test]
+fn panthercad_thread_and_fit_designations() {
+    let cases = [
+        ("M<>x1,5", "30", "M30x1,5"),
+        ("M<>x2-6H", "20", "M20x2-6H"),
+        ("%%c<>H7", "50", "⌀50H7"),
+        ("%%c<>h6", "25", "⌀25h6"),
+        ("R<> MAX", "10", "R10 MAX"),
+    ];
+
+    for (post, nominal, expected) in cases {
+        let mut d = linear(100.0);
+        d.nominal = Some(nominal.into());
+
+        let vars = serde_json::json!({
+            "DIMDEC": 0,
+            "DIMPOST": post,
+            "DIMTOL": 0,
+            "DIMLIM": 0
+        });
+
+        assert_eq!(text(&d, vars), expected);
+    }
 }

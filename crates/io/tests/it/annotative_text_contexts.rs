@@ -530,6 +530,7 @@ fn made() -> Drawing {
     };
     d.add(&Space::Model, common.clone(), EntityKind::Text(t)).unwrap();
     let dm = Dimension {
+        nominal: None,
         kind: DimKind::Aligned,
         defpt: Vec3::new(100.0, 20.0, 0.0),
         text_mid: Vec3::new(50.0, 20.0, 0.0),

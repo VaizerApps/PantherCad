@@ -96,6 +96,7 @@ fn drawing_with_p() -> Drawing {
 /// A dimension that draws the block P of [`drawing_with_p`].
 fn dimension_of_p() -> EntityKind {
     EntityKind::Dimension(cadcraft_doc::Dimension {
+        nominal: None,
         kind: cadcraft_doc::DimKind::Aligned,
         defpt: Vec3::new(5.0, 1.0, 0.0),
         text_mid: Vec3::ZERO,
@@ -796,6 +797,7 @@ fn truetype_mtext_and_dimension_text() {
 
 fn lin_dim() -> cadcraft_doc::Dimension {
     cadcraft_doc::Dimension {
+        nominal: None,
         kind: cadcraft_doc::DimKind::Linear { rotation: 0.0 },
         defpt: Vec3::new(0.0, 2.0, 0.0),
         text_mid: Vec3::ZERO,

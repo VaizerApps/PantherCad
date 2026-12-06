@@ -268,6 +268,7 @@ fn generated_geometry_never_takes_a_handle_an_object_holds() {
             handle: Handle(0x200),
             common: Common::default(),
             kind: EntityKind::Dimension(Dimension {
+                nominal: None,
                 kind: DimKind::Linear { rotation: 0.0 },
                 defpt: Vec3::new(0.0, 1.0, 0.0),
                 text_mid: Vec3::new(1.0, 1.0, 0.0),

@@ -1,4 +1,4 @@
-//! Boolean environment switches (`CADCRAFT_VSYNC`, `CADCRAFT_X11`, ...): one parser, so every
+//! Boolean environment switches (`PANTHERCAD_VSYNC`, `PANTHERCAD_X11`, ...): one parser, so every
 //! variable accepts the same spellings.
 
 /// `1/on/true/yes` or `0/off/false/no`, case- and space-insensitive. Blank or unset is `Default`;

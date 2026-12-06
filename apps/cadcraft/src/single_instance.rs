@@ -1,9 +1,9 @@
-//! One CADCraft per Windows sign-in: a launch that only names files hands them to the CADCraft
+//! One PantherCad per Windows sign-in: a launch that only names files hands them to the PantherCad
 //! that is already running, where they open as tabs, and exits.
 //!
 //! Outlook attachments, Explorer double-clicks and Open With all start `cadcraft.exe "<file>"`, so
-//! without single instance, every file got its own process and window. The first CADCraft listens on a Unix
-//! domain socket (Windows 10 1803 and later) in `%LOCALAPPDATA%\CADCraft`. The socket is named after the
+//! without single instance, every file got its own process and window. The first PantherCad listens on a Unix
+//! domain socket (Windows 10 1803 and later) in `%LOCALAPPDATA%\PantherCad`. The socket is named after the
 //! Windows session (`instance-Console.sock`), so two sign-ins of the same user never open files in each
 //! other's windows. The exchange is one line each way, a JSON request naming absolute paths and `ok`,
 //! and the running app opens the paths exactly as File ▸ Open would. `--new-window` opens a window
@@ -25,9 +25,9 @@ const TIMEOUT: Duration = Duration::from_secs(5);
 /// What this launch should do.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub enum Claim {
-    /// The running CADCraft took the files: exit without a window.
+    /// The running PantherCad took the files: exit without a window.
     HandedOff,
-    /// This is the first CADCraft: open a window and accept later launches' files.
+    /// This is the first PantherCad: open a window and accept later launches' files.
     Primary(Server),
     /// Open a window of its own and accept nothing.
     Alone,
@@ -40,7 +40,7 @@ struct Inbox {
     wake: Option<Box<dyn Fn() + Send>>,
 }
 
-/// The first CADCraft's end of the socket. A background thread accepts launches until the
+/// The first PantherCad's end of the socket. A background thread accepts launches until the
 /// process exits; the UI picks their files up through [`Server::take_paths`].
 #[derive(Clone)]
 pub struct Server {
@@ -101,7 +101,7 @@ pub fn absolute(paths: &[PathBuf]) -> Option<Vec<String>> {
 /// Decide what this launch does. `files` are absolute ([`absolute`]); `may_hand_off` is false
 /// when the launch asked for anything besides opening files, so it gets its own window.
 /// `profile` is the Nightly profile root: its socket then lives in the profile, so a nightly launch
-/// can never hand its files to a running stable CADCraft (and the reverse).
+/// can never hand its files to a running stable PantherCad (and the reverse).
 pub fn claim(files: &[String], may_hand_off: bool, profile: Option<&std::path::Path>) -> Claim {
     #[cfg(windows)]
     {
@@ -117,21 +117,21 @@ pub fn claim(files: &[String], may_hand_off: bool, profile: Option<&std::path::P
     }
 }
 
-/// The socket in `%LOCALAPPDATA%\CADCraft`, or `<profile>\single-instance` for a Nightly launch.
+/// The socket in `%LOCALAPPDATA%\PantherCad`, or `<profile>\single-instance` for a Nightly launch.
 #[cfg(windows)]
 fn socket_path(profile: Option<&std::path::Path>) -> Option<std::path::PathBuf> {
     let name = socket_name(std::env::var("SESSIONNAME").ok().as_deref());
     if let Some(root) = profile {
         return Some(root.join("single-instance").join(name));
     }
-    std::env::var_os("LOCALAPPDATA").filter(|v| !v.is_empty()).map(|d| std::path::PathBuf::from(d).join("CADCraft").join(name))
+    std::env::var_os("LOCALAPPDATA").filter(|v| !v.is_empty()).map(|d| std::path::PathBuf::from(d).join("PantherCad").join(name))
 }
 
 /// The socket's file name for a Windows session (`SESSIONNAME`: `Console`, `RDP-Tcp#3`…): a 64-bit
 /// FNV-1a hash of the whole name, so two sessions of one user practically never share a socket
 /// (`RDP-Tcp#3` and `RDP-Tcp3` stay apart; a user has a handful of sessions, not billions), and the
 /// name has a fixed, short length. A Windows socket path holds at most 107
-/// bytes including `%LOCALAPPDATA%\CADCraft\`, so the name must not grow with the session's.
+/// bytes including `%LOCALAPPDATA%\PantherCad\`, so the name must not grow with the session's.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn socket_name(session: Option<&str>) -> String {
     let hash = session.unwrap_or_default().bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3));
@@ -172,7 +172,7 @@ fn claim_at(path: &std::path::Path, files: &[String], may_hand_off: bool) -> Cla
                 return match hand_off(&stream, files) {
                     Ok(()) => Claim::HandedOff,
                     Err(e) => {
-                        log::warn!("couldn't hand the files to the running CADCraft ({e}); opening a new window");
+                        log::warn!("couldn't hand the files to the running PantherCad ({e}); opening a new window");
                         Claim::Alone
                     }
                 };
@@ -221,7 +221,7 @@ fn hand_off(stream: &uds_windows::UnixStream, files: &[String]) -> std::io::Resu
     writer.write_all(request(files).as_bytes())?;
     let mut reply = String::new();
     std::io::BufReader::new(stream.take(16)).read_line(&mut reply)?;
-    if reply == "ok\n" { Ok(()) } else { Err(std::io::Error::other("the running CADCraft didn't confirm")) }
+    if reply == "ok\n" { Ok(()) } else { Err(std::io::Error::other("the running PantherCad didn't confirm")) }
 }
 
 /// Accept launches on a background thread for as long as the process runs.

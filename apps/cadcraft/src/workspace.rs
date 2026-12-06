@@ -196,7 +196,7 @@ mod tests {
     fn profile_override_isolated_or_explicitly_disabled() {
         let vars = |config: Option<&'static str>| {
             move |key: &str| match key {
-                "CADCRAFT_CONFIG_DIR" => config.map(OsString::from),
+                "PANTHERCAD_CONFIG_DIR" => config.map(OsString::from),
                 "HOME" | "APPDATA" | "XDG_CONFIG_HOME" => Some(OsString::from("/unrelated-user-profile")),
                 _ => None,
             }

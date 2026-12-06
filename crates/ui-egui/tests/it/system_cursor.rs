@@ -37,7 +37,7 @@ fn system_cursor_stays_visible_over_the_canvas_when_requested() {
     assert_eq!(canvas_cursor(&mut app), egui::CursorIcon::Crosshair, "systemCursor keeps an OS cursor for magnifiers");
 }
 
-/// The host's default (the desktop app's `CADCRAFT_SYSTEM_CURSOR`) turns it on; a saved `false`
+/// The host's default (the desktop app's `PANTHERCAD_SYSTEM_CURSOR`) turns it on; a saved `false`
 /// and the resets keep it.
 #[test]
 fn the_host_default_survives_saved_profiles_and_resets() {

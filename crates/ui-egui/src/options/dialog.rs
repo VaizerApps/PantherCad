@@ -263,7 +263,7 @@ fn display(app: &CadApp, ui: &mut egui::Ui, changes: &mut Map<String, Value>) {
     }
     hint(ui, crate::tl!("Screen magnifiers, screen readers and recorders follow the system cursor."));
     // Only where the framework's title bar carries the window buttons (GNOME on Wayland); elsewhere
-    // the desktop draws the frame. `CADCRAFT_TITLEBAR` overrides the setting, so it isn't offered then.
+    // the desktop draws the frame. `PANTHERCAD_TITLEBAR` overrides the setting, so it isn't offered then.
     if app.system_title_bar_applies() {
         ui.add_space(6.0);
         let mut system = app.ui.system_title_bar;

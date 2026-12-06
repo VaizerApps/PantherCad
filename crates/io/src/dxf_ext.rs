@@ -1336,3 +1336,38 @@ mod tests {
         assert_eq!(without_dstyle(x), run(&[(1000, "HEAD"), (1070, "0"), (1070, "20000"), (1070, "40000"), (1000, "TAIL")]));
     }
 }
+
+
+/// Explicit nominal dimension value stored independently of group 1.
+pub(crate) fn nominal_xdata(nominal: Option<&str>) -> Vec<Tag> {
+    let Some(value) = nominal.filter(|v| valid_nominal(v)) else {
+        return Vec::new();
+    };
+
+    vec![
+        Tag::s(1000, "NOMINAL"),
+        Tag::s(1002, "{"),
+        Tag::s(1000, value),
+        Tag::s(1002, "}"),
+    ]
+}
+
+fn valid_nominal(value: &str) -> bool {
+    value.len() <= 128
+        && value.trim().replace(',', ".")
+            .parse::<f64>().is_ok_and(|v| v.is_finite())
+}
+
+/// Restore the editable nominal value from CADCraft xdata.
+pub(crate) fn read_nominal(tags: &[Tag]) -> Option<String> {
+    let list = xdata_list(xdata(tags, APP), "NOMINAL");
+
+    if list.len() != 1 {
+        return None;
+    }
+
+    list.first()
+        .filter(|t| t.code == 1000)
+        .map(Tag::str)
+        .filter(|v| valid_nominal(v))
+}

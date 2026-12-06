@@ -123,3 +123,74 @@ fn polygon_radius_must_be_positive() {
         assert!(matches!(last(&s), EntityKind::LwPolyline(p) if p.closed), "{input}");
     }
 }
+
+#[test]
+fn panthercad_continuous_circle() {
+    let mut s = Session::new();
+
+    s.start_drawing_tool("circle").unwrap();
+    s.cmdline("0,0 5").unwrap();
+
+    assert_eq!(s.doc().unwrap().model.len(), 1);
+    assert_eq!(s.running.as_ref().unwrap().id, "circle");
+
+    s.cmdline("20,0 3").unwrap();
+
+    assert_eq!(s.doc().unwrap().model.len(), 2);
+    assert_eq!(s.running.as_ref().unwrap().id, "circle");
+
+    s.cancel();
+    assert!(s.running.is_none());
+
+    s.undo().unwrap();
+    assert_eq!(s.doc().unwrap().model.len(), 1);
+
+    s.undo().unwrap();
+    assert_eq!(s.doc().unwrap().model.len(), 0);
+}
+
+#[test]
+fn panthercad_programmatic_circle_unchanged() {
+    let mut s = Session::new();
+
+    s.cmdline("circle 0,0 5").unwrap();
+
+    assert_eq!(s.doc().unwrap().model.len(), 1);
+    assert!(s.running.is_none());
+}
+
+#[test]
+fn panthercad_continuous_dimension() {
+    let mut s = Session::new();
+
+    s.start_drawing_tool("dimlinear").unwrap();
+
+    s.cmdline("0,0 30,0 15,10").unwrap();
+    assert_eq!(s.doc().unwrap().model.len(), 1);
+    assert_eq!(s.running.as_ref().unwrap().id, "dimlinear");
+
+    s.cmdline("0,20 50,20 25,30").unwrap();
+    assert_eq!(s.doc().unwrap().model.len(), 2);
+    assert_eq!(s.running.as_ref().unwrap().id, "dimlinear");
+
+    s.cancel();
+    assert!(s.running.is_none());
+}
+
+#[test]
+fn panthercad_continuous_tool_switch() {
+    let mut s = Session::new();
+
+    s.start_drawing_tool("circle").unwrap();
+    s.cmdline("0,0 5").unwrap();
+
+    s.start_drawing_tool("rectang").unwrap();
+    assert_eq!(s.running.as_ref().unwrap().id, "rectang");
+
+    s.cmdline("20,20 50,40").unwrap();
+    assert_eq!(s.doc().unwrap().model.len(), 2);
+    assert_eq!(s.running.as_ref().unwrap().id, "rectang");
+
+    s.cancel();
+    assert!(s.running.is_none());
+}

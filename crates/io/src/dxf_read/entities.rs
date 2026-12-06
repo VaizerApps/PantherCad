@@ -390,6 +390,7 @@ pub(super) fn entity_with_table_budget(
                 _ => DimKind::Aligned,
             };
             EntityKind::Dimension(Dimension {
+                nominal: None,
                 kind,
                 defpt: t.p(10),
                 // The text midpoint is the one OCS point of a DIMENSION.
@@ -708,6 +709,11 @@ pub(super) fn entity_extras(kind: &str, tags: &[Tag], h: Handle, k: &mut EntityK
                 dm.p15 = center;
             }
             dm.marks = crate::dxf_ext::read_marks(tags);
+            dm.nominal = crate::dxf_ext::read_nominal(tags);
+
+            if dm.nominal.is_some() {
+                dm.text.clear();
+            }
             // Group 52: the extension lines' angle relative to the dimension line (DIMEDIT Oblique).
             let base = match dm.kind {
                 DimKind::Linear { rotation } => Some(rotation),

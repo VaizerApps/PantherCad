@@ -108,6 +108,9 @@ fn an_idle_right_click_can_repeat_the_last_command() {
     right_click(&mut a, &ctx, 0.1, 0.05);
     assert!(a.session.prompting(), "CIRCLE runs again: {}", a.session.prompt_text());
     a.cmdline("10,10 2");
+    assert!(a.session.prompting(), "Continuous CIRCLE remains active");
+    a.session.cancel();
+    assert!(!a.session.prompting());
 
     // With a selection, Edit mode decides: the menu (its default) opens instead.
     a.run("selectall", json!({})).unwrap();

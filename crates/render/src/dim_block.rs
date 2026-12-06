@@ -59,7 +59,17 @@ pub fn dim_block_entities(d: &Drawing, dm: &Dimension, layer: &str) -> Vec<Entit
     }
     // The text, and the part after `\X` below the dimension line as a second MTEXT, as AutoCAD
     // writes it (#1055).
-    let texts = std::iter::once((g.value.clone(), g.text_pos)).chain(g.below.clone());
+    let main_contents = if style.tolerance && g.mtext.contains("\\S") {
+        g.mtext.clone()
+    } else {
+        DimGeometry::mtext_code(&g.value)
+    };
+
+    let below = g.below.clone().map(|(text, at)| {
+        (DimGeometry::mtext_code(&text), at)
+    });
+
+    let texts = std::iter::once((main_contents, g.text_pos)).chain(below);
     for (contents, at) in texts.filter(|(t, _)| !t.is_empty()) {
         out.push(Entity {
             handle: Handle(0),
@@ -71,7 +81,7 @@ pub fn dim_block_entities(d: &Drawing, dm: &Dimension, layer: &str) -> Vec<Entit
                 attach: 5,
                 rotation: g.text_angle,
                 style: style.text_style.clone(),
-                contents: DimGeometry::mtext_code(&contents),
+                contents,
                 line_spacing: 1.0,
                 line_spacing_exact: false,
                 columns: None,

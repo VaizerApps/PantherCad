@@ -12,7 +12,7 @@
 /// prompt shows both, and an AppImage's menu entry gets the icon.
 #[cfg(not(target_arch = "wasm32"))]
 pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
-    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.cadcraft.png")),
+    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/org.blackpanther.panthercad.png")),
     accent: Some([0x3e, 0xa6, 0xe8]),
     ..craft_update::suite::CADCRAFT
 };
@@ -50,6 +50,7 @@ pub mod spacemouse;
 pub mod switch;
 // The Edit Text window, opened from the shortcut menu's Edit Text entry.
 pub mod textdlg;
+pub mod dimdlg;
 // The External References palette.
 pub mod xrefs;
 
@@ -713,7 +714,7 @@ impl CadApp {
             return;
         }
         self.sync_bars();
-        if let Err(e) = self.session.start(name) {
+        if let Err(e) = self.session.start_drawing_tool(name) {
             self.session.echo(e.to_string());
         }
     }
@@ -1011,7 +1012,7 @@ impl CadApp {
     pub fn open_size_error(name: &str, len: u64) -> Option<String> {
         (len > Self::MAX_OPEN_BYTES).then(|| {
             format!(
-                "Open: {name} is {:.1} MB, larger than the {} MB CADCraft opens in the browser",
+                "Open: {name} is {:.1} MB, larger than the {} MB PantherCad opens in the browser",
                 len as f64 / 1048576.0,
                 Self::MAX_OPEN_BYTES >> 20
             )
@@ -1727,7 +1728,7 @@ mod tests {
         let outside = dir.join("outside.txt");
         let mut a = app();
         a.session.new_drawing(false);
-        let link = AgentLink::new(Some(dir.clone()), "CADCraft test");
+        let link = AgentLink::new(Some(dir.clone()), "PantherCad test");
         a.agents = agents::Agents::new(link, AgentSwitch::fixed(true, true), Some(dir.clone())).with_default_folder(Some(folder));
         let ctx = egui::Context::default();
         a.logic(&ctx);
@@ -1849,7 +1850,7 @@ mod tests {
     #[test]
     fn default_save_format_persists_and_names_new_drawings() {
         let mut a = app();
-        assert_eq!(a.ui.save_format, SaveFormat::Dxf, "default keeps DXF, CADCraft's native format");
+        assert_eq!(a.ui.save_format, SaveFormat::Dxf, "default keeps DXF, PantherCad's native format");
         assert!(a.run("ui.saveformat", json!({ "format": "pdf" })).is_err());
         assert_eq!(a.run("ui.saveformat", json!({ "format": "DWG" })).ok(), Some(json!({ "saveFormat": "dwg" })));
         assert_eq!(a.run("ui.saveformat", json!({})).ok(), Some(json!({ "saveFormat": "dwg" })), "no format: report it");
@@ -1901,7 +1902,7 @@ mod tests {
 
     #[test]
     fn options_reset_keeps_the_menu_where_the_host_has_no_native_one() {
-        // With CADCRAFT_NO_NATIVE_MENU=1 the menus stay in the window: the host reports no native
+        // With PANTHERCAD_NO_NATIVE_MENU=1 the menus stay in the window: the host reports no native
         // menu bar, so the in-window one is the only menu and the reset must leave it (#1240).
         let mut a = app();
         a.set_native_menus(false);

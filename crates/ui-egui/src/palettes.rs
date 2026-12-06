@@ -717,7 +717,14 @@ fn discard_removed_attr_fields(ui: &mut egui::Ui, count_id: egui::Id, field_id: 
 /// `6 1/2`). Text it can't read goes to `bad`, to be reported rather than dropped.
 fn number(typed: Option<String>, bad: &mut Option<String>) -> Option<f64> {
     let typed = typed?;
-    let v = cadcraft_engine::units::parse_distance(&typed);
+    let normalized = typed.trim().replace(',', ".");
+    let v = if typed.contains(',') && !typed.contains('.') {
+        normalized.parse::<f64>().ok()
+            .filter(|v| v.is_finite())
+            .or_else(|| cadcraft_engine::units::parse_distance(&typed))
+    } else {
+        cadcraft_engine::units::parse_distance(&typed)
+    };
     if v.is_none() {
         *bad = Some(typed);
     }
@@ -1469,6 +1476,114 @@ pub(crate) fn properties_section(app: &mut CadApp, ui: &mut egui::Ui) {
                 }
             });
         }
+        group(ui, "Tolerances");
+
+        let mode = shared("dim.tolerance_mode", &|_, st| {
+            if st.limits {
+                "Limits".into()
+            } else if !st.tolerance {
+                "None".into()
+            } else if (st.tol_plus - st.tol_minus).abs() < 1e-12 {
+                "Symmetric".into()
+            } else {
+                "Deviation".into()
+            }
+        });
+
+        prop_row(ui, "Tolerance method", |ui| {
+            if let Some(m) = pick_menu(
+                ui,
+                &mode,
+                ["None", "Symmetric", "Deviation"]
+                    .into_iter()
+                    .map(String::from),
+            ) {
+                set = Some(match m.as_str() {
+                    "Symmetric" => json!({
+                        "handles": ids,
+                        "tolerance": true,
+                        "limits": false,
+                        "tolPlus": 0.1,
+                        "tolMinus": 0.1
+                    }),
+                    "Deviation" => json!({
+                        "handles": ids,
+                        "tolerance": true,
+                        "limits": false,
+                        "tolPlus": 0.01,
+                        "tolMinus": 0.0
+                    }),
+                    _ => json!({
+                        "handles": ids,
+                        "tolerance": false,
+                        "limits": false
+                    }),
+                });
+            }
+        });
+
+        if mode == "Symmetric" {
+            let shown = shared("dim.tol_symmetric",
+                &|_, st| st.tol_plus.to_string());
+
+            prop_row(ui, "Tolerance (±)", |ui| {
+                if let Some(f) = number(
+                    edit_field(
+                        ui,
+                        ui.scope_id().with(("tolsym", ids)),
+                        shown
+                    ),
+                    &mut bad,
+                ) {
+                    if f.is_finite() {
+                        set = Some(json!({
+                            "handles": ids,
+                            "tolPlus": f.abs(),
+                            "tolMinus": f.abs()
+                        }));
+                    }
+                }
+            });
+        } else if mode == "Deviation" {
+            let upper = shared("dim.tol_upper",
+                &|_, st| st.tol_plus.to_string());
+
+            let lower = shared("dim.tol_lower",
+                &|_, st| (-st.tol_minus).to_string());
+
+            prop_row(ui, "Upper tolerance", |ui| {
+                if let Some(f) = number(
+                    edit_field(
+                        ui,
+                        ui.scope_id().with(("tolupper", ids)),
+                        upper
+                    ),
+                    &mut bad,
+                ) {
+                    set = Some(json!({
+                        "handles": ids,
+                        "tolPlus": f
+                    }));
+                }
+            });
+
+            prop_row(ui, "Lower tolerance", |ui| {
+                if let Some(f) = number(
+                    edit_field(
+                        ui,
+                        ui.scope_id().with(("tollower", ids)),
+                        lower
+                    ),
+                    &mut bad,
+                ) {
+                    set = Some(json!({
+                        "handles": ids,
+                        "tolMinus": -f
+                    }));
+                }
+            });
+        }
+
         let precision = shared("dim.precision", &|_, st| st.decimals.to_string());
         prop_row(ui, "Precision", |ui| {
             if let Some(n) = pick_menu(ui, &precision, (0..=8).map(|n: u8| n.to_string())).and_then(|n| n.parse::<u8>().ok()) {

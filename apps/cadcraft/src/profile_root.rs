@@ -1,4 +1,4 @@
-//! CADCraft's `craft-nightly` isolation specification: stable paths, environment fence,
+//! PantherCad's `craft-nightly` isolation specification: stable paths, environment fence,
 //! portable-mode markers, folder-only entries, and platform-specific forbidden roots.
 
 use std::ffi::OsString;
@@ -8,20 +8,20 @@ use craft_nightly::AppProfileSpec;
 
 use crate::portable::PORTABLE_MARKER;
 
-pub const APP_ID: &str = "cadcraft";
+pub const APP_ID: &str = "panthercad";
 
 /// The app id eframe derives stable's storage folder from (`main.rs` `persistence_path`).
-const STABLE_PACKAGE_ID: &str = "ai.storyteller.cadcraft";
+const STABLE_PACKAGE_ID: &str = "org.blackpanther.panthercad";
 
 /// The app id of the nightly bundle (`packaging/linux/flatpak-bundle.sh`).
-const NIGHTLY_PACKAGE_ID: &str = "ai.storyteller.cadcraft.nightly";
+const NIGHTLY_PACKAGE_ID: &str = "org.blackpanther.panthercad.nightly";
 
-const STABLE_DIR_NAMES: &[&str] = &["CADCraft", "cadcraft"];
-const FORBIDDEN_ENV_VARS: &[&str] = &["CADCRAFT_CONFIG_DIR"];
+const STABLE_DIR_NAMES: &[&str] = &["PantherCad", "panthercad"];
+const FORBIDDEN_ENV_VARS: &[&str] = &["PANTHERCAD_CONFIG_DIR"];
 const PORTABLE_MARKERS: &[&str] = &[PORTABLE_MARKER];
 const FOLDER_ONLY_ENTRIES: &[&str] = &["autosave", "logs", "support", "single-instance", "plotters", "crash-reports"];
 
-/// Builds CADCraft's `craft-nightly` isolation specification from the current process environment.
+/// Builds PantherCad's `craft-nightly` isolation specification from the current process environment.
 pub fn spec() -> AppProfileSpec {
     spec_with_env(|key| std::env::var_os(key))
 }
@@ -29,7 +29,7 @@ pub fn spec() -> AppProfileSpec {
 fn spec_with_env(env: impl Fn(&str) -> Option<OsString>) -> AppProfileSpec {
     AppProfileSpec {
         app_id: APP_ID,
-        display_name: "CADCraft",
+        display_name: "PantherCad",
         stable_dir_names: STABLE_DIR_NAMES,
         stable_package_id: STABLE_PACKAGE_ID,
         nightly_package_id: NIGHTLY_PACKAGE_ID,
@@ -48,27 +48,27 @@ fn extra_forbidden_roots(env: &impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf
         // The MSI's per-machine install folder (`cadcraft.wxs`).
         for key in ["ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"] {
             if let Some(base) = non_empty_abs(env, key) {
-                roots.push(base.join("ArtCraft").join("CADCraft"));
+                roots.push(base.join("blackPanther").join("PantherCad"));
             }
         }
     }
     #[cfg(all(unix, not(target_os = "macos")))]
     {
-        roots.extend(["/usr/bin/cadcraft", "/usr/local/bin/cadcraft", "/opt/cadcraft"].map(PathBuf::from));
+        roots.extend(["/usr/bin/panthercad", "/usr/local/bin/panthercad", "/opt/panthercad"].map(PathBuf::from));
         // The stable Flatpak keeps its data in its own per-app folder.
         if let Some(home) = non_empty_abs(env, "HOME") {
-            roots.push(home.join(".var/app/ai.storyteller.cadcraft"));
+            roots.push(home.join(".var/app/org.blackpanther.panthercad"));
         }
     }
     #[cfg(target_os = "macos")]
     {
         if let Some(home) = non_empty_abs(env, "HOME") {
             let library = home.join("Library");
-            roots.push(library.join("Preferences/ai.storyteller.cadcraft.plist"));
-            roots.push(library.join("Saved Application State/ai.storyteller.cadcraft.savedState"));
-            roots.push(home.join("Applications/CADCraft.app"));
+            roots.push(library.join("Preferences/org.blackpanther.panthercad.plist"));
+            roots.push(library.join("Saved Application State/org.blackpanther.panthercad.savedState"));
+            roots.push(home.join("Applications/PantherCad.app"));
         }
-        roots.push(PathBuf::from("/Applications/CADCraft.app"));
+        roots.push(PathBuf::from("/Applications/PantherCad.app"));
     }
     roots
 }
@@ -130,7 +130,7 @@ mod tests {
 
         let s = spec_with_env(|key| env.get(key).cloned());
         assert_eq!(s.app_id, APP_ID);
-        assert_eq!(s.display_name, "CADCraft");
+        assert_eq!(s.display_name, "PantherCad");
         assert_eq!(s.stable_dir_names, STABLE_DIR_NAMES);
         assert_eq!(s.stable_package_id, STABLE_PACKAGE_ID);
         assert_eq!(s.nightly_package_id, NIGHTLY_PACKAGE_ID);
@@ -140,22 +140,22 @@ mod tests {
         assert_eq!(s.folder_only_entries, FOLDER_ONLY_ENTRIES);
 
         #[cfg(target_os = "windows")]
-        assert!(s.extra_forbidden_roots.contains(&PathBuf::from(r"C:\Program Files\ArtCraft\CADCraft")));
+        assert!(s.extra_forbidden_roots.contains(&PathBuf::from(r"C:\Program Files\blackPanther\PantherCad")));
         #[cfg(all(unix, not(target_os = "macos")))]
         {
-            assert!(s.extra_forbidden_roots.contains(&PathBuf::from("/usr/bin/cadcraft")));
-            assert!(s.extra_forbidden_roots.contains(&PathBuf::from("/usr/local/bin/cadcraft")));
-            assert!(s.extra_forbidden_roots.contains(&PathBuf::from("/opt/cadcraft")));
-            assert!(s.extra_forbidden_roots.contains(&PathBuf::from("/home/tester/.var/app/ai.storyteller.cadcraft")));
+            assert!(s.extra_forbidden_roots.contains(&PathBuf::from("/usr/bin/panthercad")));
+            assert!(s.extra_forbidden_roots.contains(&PathBuf::from("/usr/local/bin/panthercad")));
+            assert!(s.extra_forbidden_roots.contains(&PathBuf::from("/opt/panthercad")));
+            assert!(s.extra_forbidden_roots.contains(&PathBuf::from("/home/tester/.var/app/org.blackpanther.panthercad")));
         }
         #[cfg(target_os = "macos")]
         {
-            assert!(s.extra_forbidden_roots.contains(&PathBuf::from("/home/tester/Library/Preferences/ai.storyteller.cadcraft.plist")));
+            assert!(s.extra_forbidden_roots.contains(&PathBuf::from("/home/tester/Library/Preferences/org.blackpanther.panthercad.plist")));
             assert!(
-                s.extra_forbidden_roots.contains(&PathBuf::from("/home/tester/Library/Saved Application State/ai.storyteller.cadcraft.savedState"))
+                s.extra_forbidden_roots.contains(&PathBuf::from("/home/tester/Library/Saved Application State/org.blackpanther.panthercad.savedState"))
             );
-            assert!(s.extra_forbidden_roots.contains(&PathBuf::from("/home/tester/Applications/CADCraft.app")));
-            assert!(s.extra_forbidden_roots.contains(&PathBuf::from("/Applications/CADCraft.app")));
+            assert!(s.extra_forbidden_roots.contains(&PathBuf::from("/home/tester/Applications/PantherCad.app")));
+            assert!(s.extra_forbidden_roots.contains(&PathBuf::from("/Applications/PantherCad.app")));
         }
     }
 

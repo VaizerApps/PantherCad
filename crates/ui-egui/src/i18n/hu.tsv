@@ -1393,3 +1393,38 @@ menu	View	Nézet
 
 # ArtCraft feature naming
 	Additional Tools	További eszközök
+	Deviation	Felső / alsó
+	Limits	Határméretek
+	Tolerance method	Tűrés típusa
+	Tolerance (±)	Tűrés (±)
+	Upper deviation	Felső eltérés
+	Lower deviation	Alsó eltérés
+	No prefix	Nincs előtag
+	⌀ – Diameter	⌀ – Átmérő
+	R – Radius	R – Sugár
+	S⌀ – Spherical diameter	S⌀ – Gömbátmérő
+	SR – Spherical radius	SR – Gömbsugár
+	M – Metric thread	M – Metrikus menet
+	□ – Square	□ – Négyzet
+	± – Plus-minus	± – Plusz-mínusz
+	≈ – Approximate	≈ – Közelítő érték
+	≠ – Not equal	≠ – Nem egyenlő
+	Δ – Difference	Δ – Eltérés
+	Prefix:	Előtag:
+	Dimension text:	Méret:
+	Automatic	Automatikus
+	Tolerance:	Tűrés:
+	By style	Stílus szerint
+	Upper:	Felső:
+	Lower:	Alsó:
+	Reset	Alaphelyzet
+	Edit Dimension	Méretezés szerkesztése
+	Tolerance precision	Tűrés pontossága
+	Tolerance height	Tűrés betűmérete
+	Suffix:	Utótag:
+	Dimension text mode	Feliratmód
+	Custom nominal	Egyedi névleges méret
+	Custom text	Egyedi méretfelirat
+	Enter a valid nominal value.	Adj meg érvényes névleges méretet.
+	An enhanced CAD application based on CADCraft.	A CADCraft alapjaira épülő, továbbfejlesztett CAD alkalmazás.
+	PantherCad updates are not available yet.	A PantherCad frissítései még nem érhetők el.

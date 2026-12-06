@@ -235,7 +235,7 @@ impl Interactive for LinearM {
             }
             (_, Input::Point(at)) => {
                 let Some((a, b, kind)) = self.placed(s, at) else { return Ok(Step::Continue) };
-                let k = self.text.apply(dim(s, kind, at, a, b, Vec2::ZERO, ""));
+                let k = self.text.apply_with_options(s, dim(s, kind, at, a, b, Vec2::ZERO, ""));
                 add_dim(s, k)?;
                 if let Some(EntityKind::Dimension(d)) = s.last_dim.and_then(|h| s.doc().ok()?.entity(h).map(|e| e.kind.clone())) {
                     let st = s.doc()?.dim_style(&d.style).cloned().unwrap_or_default();
@@ -262,7 +262,7 @@ impl Interactive for LinearM {
     fn preview(&self, s: &Session, c: Vec2) -> Vec<EntityKind> {
         match self.pts.as_slice() {
             [a] => vec![crate::cmd::helpers::line(*a, c)],
-            [_, _] => self.placed(s, c).map(|(a, b, kind)| self.text.apply(dim(s, kind, c, a, b, Vec2::ZERO, ""))).into_iter().collect(),
+            [_, _] => self.placed(s, c).map(|(a, b, kind)| self.text.apply_with_options(s, dim(s, kind, c, a, b, Vec2::ZERO, ""))).into_iter().collect(),
             _ => Vec::new(),
         }
     }

@@ -957,8 +957,14 @@ mod tests {
             _ => String::new(),
         });
         assert_eq!(text.as_deref(), Some("中文"));
-        // An empty line ends TEXT.
+        // Finish the text sequence and restart the drawing tool.
         frame(&mut app, &ctx, vec![enter(true), enter(false)]);
+        assert_eq!(
+            app.session.running.as_ref().map(|r| r.id.as_str()),
+            Some("text")
+        );
+        // Cancel continuous drawing.
+        app.session.cancel();
         assert!(app.session.running.is_none());
         // No text asked for: the next frame lets the IME go, so it can't swallow ASCII typing.
         let out = frame(&mut app, &ctx, Vec::new());

@@ -9,6 +9,7 @@ use crate::pdf_read;
 
 fn linear() -> Dimension {
     Dimension {
+        nominal: None,
         kind: DimKind::Linear { rotation: 0.0 },
         defpt: Vec3::new(15.0, 5.0, 0.0),
         text_mid: Vec3::ZERO,

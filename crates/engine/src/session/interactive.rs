@@ -101,6 +101,7 @@ impl Session {
     /// is a command started by a token a LISP routine feeds through [`Session::typed`]: `(command
     /// "LINE" "0,0" "'-INSERT" …)` replaces LINE with an INSERT the routine started.
     pub fn start(&mut self, name: &str) -> Result<()> {
+        self.repeat_drawing = None;
         let origin = if self.in_script || self.program_input { Origin::Program } else { Origin::Person };
         self.start_from(name, origin)
     }
@@ -108,10 +109,43 @@ impl Session {
     /// Start a command as a program does: an AutoLISP `(command …)` cannot answer a dialog, so
     /// none opens for what it starts, even after the routine ends.
     pub fn start_programmatic(&mut self, name: &str) -> Result<()> {
+        self.repeat_drawing = None;
         self.start_from(name, Origin::Program)
     }
 
     /// [`Session::start`] with the command's origin recorded for its whole life.
+    /// Start a drawing tool from the graphical interface.
+    pub fn start_drawing_tool(&mut self, name: &str) -> Result<()> {
+        self.repeat_drawing = None;
+        self.start(name)?;
+        if let Some(run) = &self.running {
+            let id = run.id.as_str();
+            if matches!(id,
+                "line" | "pline" | "circle" | "arc" |
+                "rectang" | "polygon" | "ellipse" |
+                "point" | "spline" | "3dpoly" | "helix" |
+                "centermark" | "centerline" |
+                "text" | "mtext" | "solid" |
+                "divide" | "measure" | "wipeout" |
+                "revcloud" | "revcloud.polygonal" |
+                "revcloud.freehand" |
+                "mline" | "breakline" |
+                "mleader" | "leader" | "qleader" |
+                "dimlinear" | "dimaligned" |
+                "dimradius" | "dimdiameter" |
+                "dimangular" | "dimarc" |
+                "dimordinate" | "dim" | "qdim"
+            ) || id.starts_with("arc.")
+              || id.starts_with("circle.")
+              || id.starts_with("ellipse.")
+              || id.starts_with("spline.")
+            {
+                self.repeat_drawing = Some(run.id.clone());
+            }
+        }
+        Ok(())
+    }
+
     fn start_from(&mut self, name: &str, origin: Origin) -> Result<()> {
         self.lisp_settle_answer();
         self.last_polar = None;
@@ -475,6 +509,7 @@ impl Session {
     pub(crate) fn feed(&mut self, input: Option<Input>) -> Result<()> {
         let base = if matches!(input, Some(Input::Point(_))) { self.current_prompt().and_then(|p| p.base) } else { None };
         let Some(mut run) = self.running.take() else { return Ok(()) };
+        let input_was_given = input.is_some();
         let step = match input {
             Some(Input::Cancel) => {
                 run.machine.cancelled(self);
@@ -514,6 +549,11 @@ impl Session {
                 Ok(())
             }
             Ok(Step::Done) => {
+                let repeat = input_was_given
+                    && self.suspended.is_none()
+                    && self.person_input()
+                    && self.repeat_drawing.as_deref() == Some(run.id.as_str());
+                let repeat_id = run.id.clone();
                 let seed = run.before.handseed;
                 self.finish(run, false);
                 let added = self.doc().is_ok_and(|d| d.handseed != seed);
@@ -523,6 +563,9 @@ impl Session {
                     self.last_finished = Some((self.commands_started, added));
                 }
                 self.resume_suspended();
+                if repeat && added && self.running.is_none() {
+                    self.start_drawing_tool(&repeat_id)?;
+                }
                 Ok(())
             }
             Ok(Step::Cancel) => {
@@ -642,6 +685,7 @@ impl Session {
     /// Cancel the running command (Esc). With no command, clears the selection. Inside a
     /// transparent command, cancels it and the command it interrupted.
     pub fn cancel(&mut self) {
+        self.repeat_drawing = None;
         self.point_mods.clear();
         // Esc stops a LISP routine waiting for input, and the command it paused in.
         if self.lisp_waiting() {

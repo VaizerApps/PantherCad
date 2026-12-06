@@ -430,6 +430,17 @@ fn split_thai(word: Vec<(Seg, usize)>) -> Vec<Vec<(Seg, usize)>> {
     pieces
 }
 
+/// Align tolerance values after their leading signs.
+fn tolerance_sign_width(text: &str, f: &Fmt) -> f64 {
+    let hs = f.height * STACK_SCALE;
+    match text.chars().next() {
+        Some(c @ ('+' | '-' | '−')) => {
+            text_width(&f.font, &c.to_string(), hs, f.wf)
+        }
+        _ => 0.0,
+    }
+}
+
 fn seg_width(seg: &Seg, f: &Fmt) -> f64 {
     match seg {
         Seg::Text(t) => text_width(&f.font, t, f.height, f.wf),
@@ -439,7 +450,11 @@ fn seg_width(seg: &Seg, f: &Fmt) -> f64 {
             let wb = text_width(&f.font, bottom, hs, f.wf);
             match sep {
                 '#' => wt + wb + f.height * 0.5,
-                '^' => wt.max(wb),
+                '^' => {
+                    let st = tolerance_sign_width(top, f);
+                    let sb = tolerance_sign_width(bottom, f);
+                    st.max(sb) + (wt - st).max(wb - sb)
+                }
                 _ => wt.max(wb) + f.height * 0.2,
             }
         }
@@ -475,13 +490,29 @@ fn seg_shape(seg: &Seg, format: &Fmt, origin_x: f64) -> Shaped {
                 '^' => {
                     // Tolerances: centred on the line, or the lower value on the baseline (\A0) or
                     // the upper value level with the text (\A2).
+                    let gap = hs * 0.25;
+                    let centre = height * 0.5;
+
                     let (yt, yb) = match format.valign {
-                        0 => (hs + height * 0.1, 0.0),
-                        2 => (0.0, -hs - height * 0.1),
-                        _ => (height * 0.55, height * 0.45 - hs),
+                        0 => (hs + gap, 0.0),
+                        2 => (0.0, -hs - gap),
+                        _ => (
+                            centre + gap / 2.0,
+                            centre - gap / 2.0 - hs,
+                        ),
                     };
-                    out.extend(put(top, hs, Vec2::new(origin_x, yt)));
-                    out.extend(put(bottom, hs, Vec2::new(origin_x, yb)));
+                    let st = tolerance_sign_width(top, format);
+                    let sb = tolerance_sign_width(bottom, format);
+                    let sign_width = st.max(sb);
+
+                    out.extend(put(
+                        top, hs,
+                        Vec2::new(origin_x + sign_width - st, yt),
+                    ));
+                    out.extend(put(
+                        bottom, hs,
+                        Vec2::new(origin_x + sign_width - sb, yb),
+                    ));
                 }
                 _ => {
                     let bar = height * 0.45;

@@ -296,7 +296,29 @@ impl<'a> DimConfig<'a> {
             return (0.0, 0.0);
         }
         let layout = cadcraft_fonts::layout_mtext_with(text, &self.text_params(Vec2::ZERO, 0.0));
-        (layout.bounds.width(), layout.bounds.height())
+        let width = layout.bounds.width();
+        let height = layout.bounds.height();
+
+        if self.style.tolerance && text.contains("\\S") && text.contains('^') {
+            let min_y = layout.strokes.iter()
+                .flatten()
+                .map(|p| p.y)
+                .fold(layout.bounds.min.y, f64::min);
+
+            let max_y = layout.strokes.iter()
+                .flatten()
+                .map(|p| p.y)
+                .fold(layout.bounds.max.y, f64::max);
+
+            let centre = (layout.bounds.min.y + layout.bounds.max.y) / 2.0;
+
+            let extent = (centre - min_y)
+                .max(max_y - centre);
+
+            (width, height.max(2.0 * extent))
+        } else {
+            (width, height)
+        }
     }
 
     fn end(&self, geometry: &mut DimGeometry, kind: Arrowhead, tip: Vec2, direction: Vec2) -> f64 {

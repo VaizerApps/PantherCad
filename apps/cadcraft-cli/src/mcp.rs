@@ -52,7 +52,7 @@ fn headless(read_root: Option<&str>, write_root: Option<&str>) -> Result<Box<dyn
 }
 
 /// The app's settings folder, where it publishes the agent connection: `--config-dir` or
-/// `CADCRAFT_CONFIG_DIR` (`given`; blank: none), else a portable copy's `CADCraftData` beside the
+/// `PANTHERCAD_CONFIG_DIR` (`given`; blank: none), else a portable copy's `PantherCadData` beside the
 /// CLI, else the platform's, as the app resolves it.
 fn config_dir(given: Option<&Path>) -> Option<PathBuf> {
     let exe_dir = std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf));
@@ -65,7 +65,7 @@ fn config_dir_from(given: Option<&Path>, exe_dir: Option<&Path>, var: impl Fn(&s
         Some(dir) if dir.to_str().is_some_and(|d| d.trim().is_empty()) => None,
         Some(dir) => Some(dir.to_path_buf()),
         None => match exe_dir.filter(|d| d.join("portable.txt").is_file()) {
-            Some(exe) => Some(exe.join("CADCraftData")),
+            Some(exe) => Some(exe.join("PantherCadData")),
             None => cadcraft_engine::settings_dir::platform(var),
         },
     }
@@ -89,7 +89,7 @@ mod tests {
         assert_eq!(config_dir_from(Some(Path::new(" ")), Some(&exe), none), None);
         assert_eq!(config_dir_from(None, Some(&exe), none), cadcraft_engine::settings_dir::platform(none));
         std::fs::write(exe.join("portable.txt"), b"").unwrap();
-        assert_eq!(config_dir_from(None, Some(&exe), none), Some(exe.join("CADCraftData")));
+        assert_eq!(config_dir_from(None, Some(&exe), none), Some(exe.join("PantherCadData")));
         assert_eq!(config_dir_from(Some(given), Some(&exe), none), Some(given.to_path_buf()), "the folder given wins");
         std::fs::remove_dir_all(exe).unwrap();
     }

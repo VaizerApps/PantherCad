@@ -32,6 +32,8 @@ pub struct LastUsed {
     pub classic_array_polar: bool,
     /// RECTANG's chamfer, fillet, width, elevation, thickness and rotation.
     pub rectang: RectangModes,
+    /// Options remembered by interactive dimension tools.
+    pub dimension: DimensionOptions,
 }
 
 impl Default for LastUsed {
@@ -50,6 +52,7 @@ impl Default for LastUsed {
             breakline: cmd::BreaklineOptions::default(),
             classic_array_polar: false,
             rectang: RectangModes::default(),
+            dimension: DimensionOptions::default(),
         }
     }
 }
@@ -117,6 +120,45 @@ impl Default for MLeaderOptions {
             leader_type: LeaderType::Straight,
             block: false,
             block_center: true,
+        }
+    }
+}
+
+
+/// Tolerance presentation selected by the user.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum DimensionTolerance {
+    #[default]
+    Inherit,
+    None,
+    Symmetric,
+    Deviation,
+}
+
+/// Options for interactive dimension placement.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DimensionOptions {
+    pub prefix: String,
+    pub suffix: String,
+    pub text: String,
+    pub text_mode: usize,
+    pub tolerance: DimensionTolerance,
+    pub symmetric: f64,
+    pub upper: f64,
+    pub lower: f64,
+}
+
+impl Default for DimensionOptions {
+    fn default() -> Self {
+        Self {
+            prefix: String::new(),
+            suffix: String::new(),
+            text: String::new(),
+            text_mode: 0,
+            tolerance: DimensionTolerance::Inherit,
+            symmetric: 0.1,
+            upper: 0.01,
+            lower: 0.0,
         }
     }
 }

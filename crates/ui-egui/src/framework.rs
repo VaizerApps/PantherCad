@@ -32,9 +32,9 @@ use crate::options::INTERFACE_SCALES;
 #[cfg(not(target_arch = "wasm32"))]
 pub use craft_ui::shell::embed::before_ui;
 
-/// The override variable's prefix: `CADCRAFT_TITLEBAR`.
+/// The override variable's prefix: `PANTHERCAD_TITLEBAR`.
 #[cfg(not(target_arch = "wasm32"))]
-const PREFIX: craft_window::Prefix = craft_window::Prefix::new("CADCRAFT");
+const PREFIX: craft_window::Prefix = craft_window::Prefix::new("PANTHERCAD");
 
 /// The scripts of the interface languages, for the font stack.
 static SCRIPTS: I18nScripts = I18nScripts;
@@ -55,7 +55,7 @@ fn install_with(ctx: &egui::Context, shell: ShellInfo, windows: Arc<dyn WindowSy
 
 /// Who draws the main window's frame, decided once before the window opens: on macOS the traffic lights sit over
 /// CADCraft's title row (a full-size content view with a hidden title), elsewhere the system draws the frame.
-/// `CADCRAFT_TITLEBAR=system` keeps the macOS title bar. `None` where the system decides alone.
+/// `PANTHERCAD_TITLEBAR=system` keeps the macOS title bar. `None` where the system decides alone.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn frame_decision(forced_x11: bool) -> Option<Decision> {
     use craft_host::target::Backend;
@@ -82,8 +82,8 @@ pub fn install_headless(ctx: &egui::Context) {
 /// Who CADCraft is to the framework's dock and dialogs (the update dialogs show its name and icon).
 pub(crate) fn host() -> Arc<Host> {
     Arc::new(
-        Host::builder(AppInfo { id: "cadcraft", name: "CADCraft", version: env!("CARGO_PKG_VERSION") })
-            .icon_png(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.cadcraft.png"))
+        Host::builder(AppInfo { id: "panthercad", name: "PantherCad", version: env!("CARGO_PKG_VERSION") })
+            .icon_png(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/org.blackpanther.panthercad.png"))
             .build(),
     )
 }

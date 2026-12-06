@@ -11,6 +11,7 @@ use cadcraft_io::{Version, read, read_dxf, write_dxf};
 /// geometry and associations are under test.
 fn dim(kind: DimKind, defpt: Vec3, p13: Vec3, p14: Vec3, p15: Vec3, p16: Vec3, assoc: Vec<DimAssoc>) -> EntityKind {
     EntityKind::Dimension(Dimension {
+        nominal: None,
         kind,
         defpt,
         text_mid: Vec3::ZERO,

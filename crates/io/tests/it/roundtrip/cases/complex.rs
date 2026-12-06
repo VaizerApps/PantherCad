@@ -102,6 +102,7 @@ pub(crate) fn dimensions() -> Vec<Case> {
                 &format!("dimension/{kind:?}"),
                 Common::default(),
                 EntityKind::Dimension(Dimension {
+                    nominal: None,
                     kind,
                     defpt: Vec3::new(0.0, 3.0, 0.0),
                     text_mid: Vec3::new(5.0, 4.0, 0.0),

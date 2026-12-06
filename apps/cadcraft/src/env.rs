@@ -1,6 +1,6 @@
-//! The `CADCRAFT_*` variables of the desktop app, read once at startup into [`Env`] and passed on
+//! The `PANTHERCAD_*` variables of the desktop app, read once at startup into [`Env`] and passed on
 //! from there; no library crate reads them. `--help` lists them from [`VARS`]. `--control`'s
-//! fallback, `CADCRAFT_CONTROL_PORT`, is clap's (see `launch_args`).
+//! fallback, `PANTHERCAD_CONTROL_PORT`, is clap's (see `launch_args`).
 
 use std::ffi::OsString;
 use std::fmt::Write as _;
@@ -8,15 +8,15 @@ use std::path::PathBuf;
 
 use cadcraft_ui_egui::switch::Switch;
 
-const CONFIG_DIR: &str = "CADCRAFT_CONFIG_DIR";
-const LOCALE: &str = "CADCRAFT_LOCALE";
-const VSYNC: &str = "CADCRAFT_VSYNC";
-const STENCIL: &str = "CADCRAFT_STENCIL";
-const X11: &str = "CADCRAFT_X11";
-const NO_NATIVE_MENU: &str = "CADCRAFT_NO_NATIVE_MENU";
-const SYSTEM_CURSOR: &str = "CADCRAFT_SYSTEM_CURSOR";
-const FONTALT: &str = "CADCRAFT_FONTALT";
-const FONTFALLBACK: &str = "CADCRAFT_FONTFALLBACK";
+const CONFIG_DIR: &str = "PANTHERCAD_CONFIG_DIR";
+const LOCALE: &str = "PANTHERCAD_LOCALE";
+const VSYNC: &str = "PANTHERCAD_VSYNC";
+const STENCIL: &str = "PANTHERCAD_STENCIL";
+const X11: &str = "PANTHERCAD_X11";
+const NO_NATIVE_MENU: &str = "PANTHERCAD_NO_NATIVE_MENU";
+const SYSTEM_CURSOR: &str = "PANTHERCAD_SYSTEM_CURSOR";
+const FONTALT: &str = "PANTHERCAD_FONTALT";
+const FONTFALLBACK: &str = "PANTHERCAD_FONTFALLBACK";
 
 /// Every variable [`Env`] reads, with its `--help` line.
 pub(crate) const VARS: &[(&str, &str)] = &[
@@ -35,12 +35,12 @@ pub(crate) const VARS: &[(&str, &str)] = &[
 ];
 
 /// The process environment, read once at startup. A blank variable counts as unset, except
-/// `CADCRAFT_CONFIG_DIR`.
+/// `PANTHERCAD_CONFIG_DIR`.
 #[derive(Debug, PartialEq)]
 pub(crate) struct Env {
     /// Portable eframe storage file, kept with the other settings instead of the user profile.
     pub(crate) portable_storage_file: Option<PathBuf>,
-    /// The settings folder (logs, autosave, workspace, plotters): `CADCRAFT_CONFIG_DIR`; else, when
+    /// The settings folder (logs, autosave, workspace, plotters): `PANTHERCAD_CONFIG_DIR`; else, when
     /// that is unset, the portable directory or the platform's (`cadcraft_engine::settings_dir::platform`). `None`: no
     /// folder, because the variable is empty or blank (the way to run without one) or the
     /// platform has none.
@@ -164,9 +164,9 @@ mod tests {
         std::fs::create_dir_all(&exe).unwrap();
         std::fs::write(exe.join("portable.txt"), "").unwrap();
         let vars = Env::from_vars_and_exe(env(&[("APPDATA", "/profile")]), Some(&exe));
-        assert_eq!(vars.config_dir, Some(exe.join("CADCraftData")));
+        assert_eq!(vars.config_dir, Some(exe.join("PantherCadData")));
         let storage_file = vars.portable_storage_file.unwrap();
-        assert_eq!(storage_file, exe.join("CADCraftData").join("app.ron"));
+        assert_eq!(storage_file, exe.join("PantherCadData").join("app.ron"));
         assert_eq!(storage_file.parent(), vars.config_dir.as_deref());
         std::fs::write(&storage_file, r#"{"window":"saved window state"}"#).unwrap();
         let restarted = Env::from_vars_and_exe(env(&[("APPDATA", "/profile")]), Some(&exe));
@@ -184,7 +184,7 @@ mod tests {
             let vars = Env::from_vars_and_exe(env(&[(CONFIG_DIR, value)]), Some(&exe));
             assert_eq!(vars.config_dir, (!value.trim().is_empty()).then(|| PathBuf::from(value)));
             assert_eq!(vars.portable_storage_file, None);
-            assert!(!exe.join("CADCraftData").exists());
+            assert!(!exe.join("PantherCadData").exists());
         }
         std::fs::remove_dir_all(exe).unwrap();
     }
@@ -200,7 +200,7 @@ mod tests {
             asked.borrow_mut().push(k.to_owned());
             None
         });
-        let ours: Vec<String> = asked.into_inner().into_iter().filter(|k| k.starts_with("CADCRAFT_")).collect();
+        let ours: Vec<String> = asked.into_inner().into_iter().filter(|k| k.starts_with("PANTHERCAD_")).collect();
         let help = help();
         let unset = Env::from_vars(|_| None);
         for k in &ours {

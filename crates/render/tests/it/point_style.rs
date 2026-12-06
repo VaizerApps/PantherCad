@@ -84,6 +84,7 @@ fn a_dimension_blocks_definition_points_stay_dots_under_a_point_style() {
     blk.entities.push(point);
     d.blocks.insert("*D1".into(), std::sync::Arc::new(blk));
     let dim = Dimension {
+        nominal: None,
         kind: DimKind::Linear { rotation: 0.0 },
         defpt: Vec3::new(0.0, 5.0, 0.0),
         text_mid: Vec3::ZERO,

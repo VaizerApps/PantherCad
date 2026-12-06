@@ -6,6 +6,7 @@ pub(super) fn style(s: &Session) -> String {
 
 pub(super) fn dim(s: &Session, kind: DimKind, defpt: Vec2, p13: Vec2, p14: Vec2, p15: Vec2, text: &str) -> EntityKind {
     EntityKind::Dimension(Dimension {
+        nominal: None,
         kind,
         defpt: v3(defpt),
         text_mid: Vec3::ZERO,
@@ -243,6 +244,115 @@ impl DimText {
         if let EntityKind::Dimension(d) = &mut k {
             d.text = self.text.clone();
             d.text_rotation = self.angle;
+        }
+        k
+    }
+
+    /// Apply the dimension creation toolbar options.
+    pub(super) fn apply_with_options(&self, s: &Session, mut k: EntityKind) -> EntityKind {
+        if let EntityKind::Dimension(d) = &mut k {
+            d.text = self.text.clone();
+            d.text_rotation = self.angle;
+
+            let active = matches!(
+                d.kind,
+                DimKind::Linear { .. } |
+                DimKind::Aligned |
+                DimKind::Radius |
+                DimKind::Diameter
+            );
+
+            if active {
+                use crate::DimensionTolerance;
+                use serde_json::json;
+
+                let o = &s.last_used.dimension;
+
+                if !o.prefix.is_empty() || !o.suffix.is_empty() {
+                    let style = s.doc().ok()
+                        .and_then(|doc| doc.dim_style(&d.style))
+                        .cloned()
+                        .unwrap_or_default()
+                        .with_overrides(&d.overrides);
+
+                    let (old_prefix, old_suffix) =
+                        crate::properties::split_post(&style.post);
+
+                    let prefix = if o.prefix.is_empty() {
+                        &old_prefix
+                    } else {
+                        &o.prefix
+                    };
+
+                    let suffix = if o.suffix.is_empty() {
+                        &old_suffix
+                    } else {
+                        &o.suffix
+                    };
+
+                    let post =
+                        crate::properties::join_post(prefix, suffix);
+
+                    d.overrides.insert(
+                        "post".into(),
+                        json!(post),
+                    );
+                }
+
+                match o.text_mode {
+                    1 if o.text.len() <= 128
+                        && o.text.trim().replace(',', ".")
+                            .parse::<f64>().is_ok_and(|v| v.is_finite()) =>
+                    {
+                        d.nominal = Some(o.text.trim().to_string());
+                        d.text.clear();
+                    }
+                    2 => {
+                        d.nominal = None;
+                        d.text = o.text.clone();
+                    }
+                    _ => {}
+                }
+
+                match o.tolerance {
+                    DimensionTolerance::Inherit => {}
+                    DimensionTolerance::None => {
+                        d.overrides.insert("tolerance".into(), json!(false));
+                        d.overrides.insert("limits".into(), json!(false));
+                    }
+                    DimensionTolerance::Symmetric |
+                    DimensionTolerance::Deviation => {
+                        let (upper, lower) = match o.tolerance {
+                            DimensionTolerance::Symmetric =>
+                                (o.symmetric.abs(), o.symmetric.abs()),
+                            _ => (o.upper, -o.lower),
+                        };
+
+                        if upper.is_finite() && lower.is_finite() {
+                            d.overrides.insert("tolerance".into(), json!(true));
+                            d.overrides.insert("limits".into(), json!(false));
+                            d.overrides.insert("tolPlus".into(), json!(upper));
+                            d.overrides.insert("tolMinus".into(), json!(lower));
+                            d.overrides.insert("tolScale".into(), json!(0.6));
+                            d.overrides.insert("tolJust".into(), json!(1));
+                            let decimals = (2..=8)
+                                .find(|&n| {
+                                    let scale = 10_f64.powi(n);
+                                    [upper, lower].iter().all(|v| {
+                                        let x = v * scale;
+                                        (x - x.round()).abs() < 1e-7
+                                    })
+                                })
+                                .unwrap_or(8);
+
+                            d.overrides.insert(
+                                "tolDecimals".into(),
+                                json!(decimals),
+                            );
+                        }
+                    }
+                }
+            }
         }
         k
     }

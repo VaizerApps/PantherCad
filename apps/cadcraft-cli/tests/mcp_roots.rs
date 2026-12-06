@@ -256,7 +256,7 @@ fn plotter_settings_outside_the_roots_are_refused() {
             ("execute", json!({"command": "plottermanager", "params": {"action": "load", "text": text, "name": "Leaked Copy"}})),
             ("execute", json!({"command": "plottermanager", "params": {"action": "delete", "name": "Office"}})),
         ],
-        &[("CADCRAFT_CONFIG_DIR", &s(&config))],
+        &[("PANTHERCAD_CONFIG_DIR", &s(&config))],
     );
     assert!(out.status.success(), "stderr: {}", String::from_utf8_lossy(&out.stderr));
     refused(&t[0], "outside the read root (or the write root)");

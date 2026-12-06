@@ -44,6 +44,7 @@ fn drawing() -> Drawing {
 
 fn dimension(overrides: serde_json::Value) -> EntityKind {
     EntityKind::Dimension(Dimension {
+        nominal: None,
         kind: DimKind::Linear { rotation: 0.0 },
         defpt: Vec3::new(0.0, 3.0, 0.0),
         text_mid: Vec3::ZERO,
@@ -131,4 +132,195 @@ fn header_jog_angle_is_read_in_degrees_and_hostile_values_are_dropped() {
     let st = back.dim_style("Detail").unwrap();
     assert_eq!((st.dim_linetype.as_str(), st.jog_angle, st.fit), ("", 45.0, 3), "{st:?}");
     assert_eq!(st.ext_linetype1, "CENTER");
+}
+
+#[test]
+fn panthercad_tolerances_roundtrip() {
+    let cases = [
+        ("", true, 0.01, 0.02, true),
+        ("%%c", true, 0.02, 0.0, true),
+        ("M", true, 0.1, 0.1, false),
+        ("R", true, -0.01, 0.03, true),
+        ("", false, 0.0, 0.0, false),
+    ];
+
+    for (prefix, enabled, upper, lower, stacked) in cases {
+        let mut d = drawing();
+
+        let ov = serde_json::json!({
+            "tolerance": enabled,
+            "limits": false,
+            "tolPlus": upper,
+            "tolMinus": lower,
+            "tolScale": 0.6,
+            "tolDecimals": 2,
+            "tolJust": 1,
+            "post": format!("{prefix}<>")
+        });
+
+        d.add(
+            &Space::Model,
+            Common::default(),
+            dimension(ov.clone()),
+        ).unwrap();
+
+        let text = write_dxf(&d);
+
+        let back = read_dxf(text.as_bytes()).unwrap();
+
+        let dm = back.model.iter().find_map(|e| {
+            match &e.kind {
+                EntityKind::Dimension(dm) => Some(dm),
+                _ => None,
+            }
+        }).expect("Dimension missing after DXF read");
+
+        let style = back.dim_style(&dm.style)
+            .cloned()
+            .unwrap_or_default()
+            .with_overrides(&dm.overrides);
+
+        assert_eq!(style.tolerance, enabled);
+        assert!((style.tol_plus - upper).abs() < 1e-9);
+        assert!((style.tol_minus - lower).abs() < 1e-9);
+        assert!((style.tol_scale - 0.6).abs() < 1e-9);
+        assert_eq!(style.tol_decimals, 2);
+        assert_eq!(style.tol_just, 1);
+        assert_eq!(style.post, format!("{prefix}<>"));
+
+        let block_name = dm.block.as_ref()
+            .expect("Dimension block missing");
+
+        let block = back.block(block_name)
+            .expect("Dimension block not found");
+
+        let contents = block.entities.iter().find_map(|e| {
+            match &e.kind {
+                EntityKind::MText(mt) => Some(mt.contents.as_str()),
+                _ => None,
+            }
+        }).expect("MTEXT missing from dimension block");
+
+        assert_eq!(
+            contents.contains("\\S"),
+            stacked,
+            "Unexpected MTEXT format: {contents}"
+        );
+
+        if stacked {
+            assert!(contents.contains('^'));
+            assert!(contents.contains("\\H"));
+        }
+
+        println!("OK: {prefix} {upper}/{lower}: {contents}");
+    }
+}
+
+#[test]
+fn panthercad_thread_and_fit_roundtrip() {
+    let cases = [
+        ("M<>x1,5", "30"),
+        ("M<>x2-6H", "20"),
+        ("%%c<>H7", "50"),
+        ("%%c<>h6", "25"),
+        ("R<> MAX", "10"),
+    ];
+
+    for (post, nominal) in cases {
+        let mut d = drawing();
+
+        let mut entity = dimension(serde_json::json!({
+            "post": post,
+            "tolerance": false,
+            "limits": false
+        }));
+
+        if let EntityKind::Dimension(dm) = &mut entity {
+            dm.nominal = Some(nominal.into());
+        }
+
+        d.add(
+            &Space::Model,
+            Common::default(),
+            entity
+        ).unwrap();
+
+        let back = read_dxf(
+            write_dxf(&d).as_bytes()
+        ).unwrap();
+
+        let dm = back.model.iter().find_map(|e| {
+            match &e.kind {
+                EntityKind::Dimension(dm) => Some(dm),
+                _ => None,
+            }
+        }).unwrap();
+
+        let style = back.dim_style(&dm.style)
+            .cloned()
+            .unwrap_or_default()
+            .with_overrides(&dm.overrides);
+
+        assert_eq!(style.post, post);
+        assert_eq!(dm.nominal.as_deref(), Some(nominal));
+        assert!(dm.text.is_empty());
+        assert!(!style.tolerance);
+
+        println!("OK: {post}, nominal={nominal}");
+    }
+}
+
+#[test]
+fn panthercad_dimension_text_modes_roundtrip() {
+    let cases = [
+        (None, ""),
+        (Some("30"), ""),
+        (Some("30,5"), ""),
+        (Some("30.5"), ""),
+        (None, "30"),
+        (None, "REFERENCE"),
+        (None, "REF <>"),
+        (None, " "),
+    ];
+
+    for (nominal, custom_text) in cases {
+        let mut d = drawing();
+
+        let mut entity = dimension(serde_json::json!({
+            "post": "M<>",
+            "tolerance": true,
+            "limits": false,
+            "tolPlus": 0.01,
+            "tolMinus": 0.02,
+            "tolDecimals": 2
+        }));
+
+        if let EntityKind::Dimension(dm) = &mut entity {
+            dm.nominal = nominal.map(str::to_string);
+            dm.text = custom_text.into();
+        }
+
+        d.add(
+            &Space::Model,
+            Common::default(),
+            entity
+        ).unwrap();
+
+        let saved = write_dxf(&d);
+        let back = read_dxf(saved.as_bytes()).unwrap();
+
+        let dm = back.model.iter().find_map(|e| {
+            match &e.kind {
+                EntityKind::Dimension(dm) => Some(dm),
+                _ => None,
+            }
+        }).unwrap();
+
+        assert_eq!(dm.nominal.as_deref(), nominal);
+        assert_eq!(dm.text, custom_text);
+
+        println!(
+            "OK: nominal={nominal:?}, text={custom_text:?}"
+        );
+    }
 }

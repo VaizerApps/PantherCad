@@ -7,6 +7,7 @@ use cadcraft_engine::{EditorKind, Session};
 use cadcraft_ui_egui::{CadApp, Services};
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, vec2};
 use egui_kittest::Harness;
+use egui_kittest::kittest::{Queryable, by};
 use serde_json::{Value, json};
 
 struct Drawing {
@@ -154,21 +155,90 @@ fn double_clicked_attribute_definition_is_edited_in_place() {
 #[test]
 fn double_clicked_dimension_edits_its_text_override() {
     let (mut h, d) = harness();
+
     double_click(&mut h, DIM_AT);
-    let Some((EditorKind::Dimension { measured }, contents)) = editor(&h) else { panic!("no dimension editor: {:?}", editor(&h)) };
-    assert_eq!(contents, "<>", "no override: the measured value");
-    assert!(measured.starts_with("20"), "{measured}");
+
+    assert_eq!(
+        h.state().ui.dialog.as_deref(),
+        Some(format!("dimedit:{}", d.dim.hex()).as_str())
+    );
+
+    assert_eq!(value(&h, d.dim), "");
+
+    h.get(
+        by().role(egui::accesskit::Role::ComboBox)
+            .value("Automatic")
+    ).click();
+    h.run_steps(3);
+    h.get_by_label("Custom text").click();
+    h.run_steps(3);
+
+    h.get(
+        by().role(egui::accesskit::Role::TextInput)
+            .label("Dimension text:")
+    ).focus();
+
+    h.run_steps(2);
     type_text(&mut h, "<> TYP");
-    press(&mut h, Key::Enter);
+
+    assert_eq!(value(&h, d.dim), "", "preview must not edit the drawing");
+
+    h.get_by_label("OK").click();
+    h.run_steps(3);
+
     assert_eq!(value(&h, d.dim), "<> TYP");
+    assert!(h.state().ui.dialog.is_none());
+
     h.state_mut().session.cancel();
 
     double_click(&mut h, DIM_AT);
-    assert_eq!(editor(&h).map(|e| e.1), Some("<> TYP".into()), "the editor shows the override");
+
+    h.get(
+        by().role(egui::accesskit::Role::TextInput)
+            .label("Dimension text:")
+    ).focus();
+
+    h.run_steps(2);
+    h.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    h.run_steps(1);
     type_text(&mut h, "<>");
-    press(&mut h, Key::Enter);
-    assert_eq!(value(&h, d.dim), "", "<> alone is the measured value again");
+
+    h.get_by_label("Cancel").click();
+    h.run_steps(3);
+
+    assert_eq!(value(&h, d.dim), "<> TYP");
+
+    double_click(&mut h, DIM_AT);
+
+    h.get(
+        by().role(egui::accesskit::Role::TextInput)
+            .label("Dimension text:")
+    ).focus();
+
+    h.run_steps(2);
+    h.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    h.run_steps(1);
+    type_text(&mut h, "<>");
+
+    h.get(
+        by().role(egui::accesskit::Role::ComboBox)
+            .value("Custom text")
+    ).click();
+    h.run_steps(3);
+    h.get_by_label("Automatic").click();
+    h.run_steps(3);
+
+    h.get_by_label("OK").click();
+    h.run_steps(3);
+
+    assert_eq!(value(&h, d.dim), "");
+
+    h.state_mut().session.cancel();
+    h.state_mut().session.undo().unwrap();
+
+    assert_eq!(value(&h, d.dim), "<> TYP");
 }
+
 
 #[test]
 fn textedit_through_engine_execute_opens_no_editor() {

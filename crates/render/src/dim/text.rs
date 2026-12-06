@@ -12,6 +12,12 @@ pub fn format_linear_value(v: f64, st: &DimStyle) -> String {
 pub(super) fn linear_text(meas: f64, d: &Dimension, st: &DimStyle, prefix: &str) -> String {
     let v = meas * st.linear_factor;
     let nf = NumFormat::from_style(st);
+    let nominal = d.nominal.as_deref().filter(|value| {
+        !st.limits
+            && value.trim().replace(',', ".")
+                .parse::<f64>().is_ok_and(|v| v.is_finite())
+    });
+
     let main = if st.limits {
         let up = format_linear(v + st.tol_plus, &nf).1;
         let lo = format_linear(v - st.tol_minus, &nf).1;
@@ -22,24 +28,36 @@ pub(super) fn linear_text(meas: f64, d: &Dimension, st: &DimStyle, prefix: &str)
             DimKind::Radius | DimKind::Diameter if st.post.find("<>").is_some_and(|marker| marker > 0) => "",
             _ => prefix,
         };
-        format!("{prefix}{}", format_linear(v, &nf).1)
+        if let Some(value) = nominal {
+            format!("{prefix}{value}")
+        } else {
+            format!("{prefix}{}", format_linear(v, &nf).1)
+        }
     };
     let mut s = post(&st.post, &main);
     if st.tolerance && !st.limits {
         let tf = NumFormat { decimals: st.tol_decimals, zin: st.tol_zero_suppression, round: 0.0, ..nf.clone() };
         // DIMPOST's suffix (what follows `<>`, or all of it) also goes on the tolerance values.
         let suffix = st.post.split_once("<>").map_or(st.post.as_str(), |(_, after)| after);
-        if (st.tol_plus - st.tol_minus).abs() < 1e-12 {
-            s += &format!("%%p{}{suffix}", format_linear(st.tol_plus, &tf).1);
+        if st.tol_plus >= 0.0 && (st.tol_plus - st.tol_minus).abs() < 1e-12 {
+            s += &format!(" %%p{}{suffix}", format_linear(st.tol_plus, &tf).1);
         } else {
-            let plus = format_linear(st.tol_plus, &tf).1 + suffix;
-            let minus = format_linear(st.tol_minus, &tf).1 + suffix;
-            let sign = |x: &str, pos: char| if x.trim_start_matches(['0', '.', ',']).is_empty() { x.to_string() } else { format!("{pos}{x}") };
-            let (plus, minus) =
-                (sign(&plus, '+'), if st.tol_minus < 0.0 { format!("+{}", minus.trim_start_matches('-')) } else { sign(&minus, '-') });
+            let signed = |value: f64| {
+                let digits = format_linear(value.abs(), &tf).1;
+                let sign = if value < 0.0 {
+                    "−"
+                } else if value > 0.0 {
+                    "+"
+                } else {
+                    ""
+                };
+                format!("{sign}{digits}{suffix}")
+            };
+            let plus = signed(st.tol_plus);
+            let minus = signed(-st.tol_minus);
             // DIMTOLJ: bottom / middle / top (MTEXT `\A`; middle is the default).
             let tolj = if st.tol_just == 1 { String::new() } else { format!("\\A{};", st.tol_just.min(2)) };
-            s += &format!("{{\\H{};{tolj}\\S{plus}^{minus};}}", tol_height_code(st));
+            s += &format!(" {{\\H{};{tolj}\\S{plus}^{minus};}}", tol_height_code(st));
         }
     }
     if st.alt {

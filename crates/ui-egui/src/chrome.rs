@@ -52,6 +52,195 @@ const MORE_WIDTH: f32 = 30.0;
 
 /// Title row (with the integrated macOS title bar, or the framework's title bar with the window buttons where the
 /// desktop leaves the frame to the app) and the Tool Bar.
+
+/// Interactive dimension options.
+pub fn dimension_toolbar(app: &mut CadApp, ui: &mut egui::Ui) {
+    use cadcraft_engine::DimensionTolerance;
+
+    let options = &mut app.session.last_used.dimension;
+
+    egui::Panel::top("cc_dimension_toolbar")
+        .exact_size(36.0)
+        .show(ui, |ui| {
+            egui::ScrollArea::horizontal()
+                .id_salt("dimension_options_scroll")
+                .show(ui, |ui| {
+                    ui.horizontal_centered(|ui| {
+                        ui.label(crate::i18n::t("Prefix:"));
+
+                        egui::ComboBox::from_id_salt("dimension_prefix")
+                            .selected_text(
+                                if options.prefix.is_empty() {
+                                    crate::i18n::t("None")
+                                } else {
+                                    match options.prefix.as_str() {
+                                    "%%c" => "⌀",
+                                    "S%%c" => "S⌀",
+                                    "%%p" => "±",
+                                    other => other,
+                                }
+                                }
+                            )
+                            .show_ui(ui, |ui| {
+                                for (label, value) in [
+                                    (crate::i18n::t("No prefix"), ""),
+                                    (crate::i18n::t("⌀ – Diameter"), "%%c"),
+                                    (crate::i18n::t("R – Radius"), "R"),
+                                    (crate::i18n::t("S⌀ – Spherical diameter"), "S%%c"),
+                                    (crate::i18n::t("SR – Spherical radius"), "SR"),
+                                    (crate::i18n::t("M – Metric thread"), "M"),
+                                    (crate::i18n::t("□ – Square"), "□"),
+                                    (crate::i18n::t("± – Plus-minus"), "%%p"),
+                                    (crate::i18n::t("≈ – Approximate"), "≈"),
+                                    (crate::i18n::t("≠ – Not equal"), "≠"),
+                                    (crate::i18n::t("Δ – Difference"), "Δ"),
+                                ] {
+                                    ui.selectable_value(
+                                        &mut options.prefix,
+                                        value.to_string(),
+                                        label,
+                                    );
+                                }
+                            });
+
+                        ui.separator();
+                        let text_modes = [
+                            "Automatic",
+                            "Custom nominal",
+                            "Custom text",
+                        ];
+
+                        egui::ComboBox::from_id_salt("dimension_text_mode")
+                            .selected_text(crate::i18n::t(
+                                text_modes[options.text_mode]
+                            ))
+                            .show_ui(ui, |ui| {
+                                for (i, label) in text_modes.iter().enumerate() {
+                                    ui.selectable_value(
+                                        &mut options.text_mode,
+                                        i,
+                                        crate::i18n::t(label),
+                                    );
+                                }
+                            });
+
+                        ui.add_enabled(
+                            options.text_mode != 0,
+                            egui::TextEdit::singleline(&mut options.text)
+                                .desired_width(95.0)
+                        );
+
+                        if options.text_mode == 1
+                            && !(options.text.len() <= 128
+                                && options.text.trim().replace(',', ".")
+                                    .parse::<f64>().is_ok_and(|v| v.is_finite()))
+                        {
+                            ui.colored_label(
+                                egui::Color32::RED,
+                                crate::i18n::t("Enter a valid nominal value.")
+                            );
+                        }
+
+                        ui.label(crate::i18n::t("Suffix:"));
+                        ui.add(
+                            egui::TextEdit::singleline(&mut options.suffix)
+                                .desired_width(85.0)
+                        );
+
+                        ui.separator();
+                        ui.label(crate::i18n::t("Tolerance:"));
+
+                        let mode = match options.tolerance {
+                            DimensionTolerance::Inherit => crate::i18n::t("By style"),
+                            DimensionTolerance::None => crate::i18n::t("None"),
+                            DimensionTolerance::Symmetric => crate::i18n::t("Symmetric"),
+                            DimensionTolerance::Deviation => crate::i18n::t("Deviation"),
+                        };
+
+                        egui::ComboBox::from_id_salt("dimension_tolerance")
+                            .selected_text(mode)
+                            .show_ui(ui, |ui| {
+                                ui.selectable_value(
+                                    &mut options.tolerance,
+                                    DimensionTolerance::Inherit,
+                                    crate::i18n::t("By style"),
+                                );
+                                ui.selectable_value(
+                                    &mut options.tolerance,
+                                    DimensionTolerance::None,
+                                    crate::i18n::t("None"),
+                                );
+                                ui.selectable_value(
+                                    &mut options.tolerance,
+                                    DimensionTolerance::Symmetric,
+                                    crate::i18n::t("Symmetric"),
+                                );
+                                ui.selectable_value(
+                                    &mut options.tolerance,
+                                    DimensionTolerance::Deviation,
+                                    crate::i18n::t("Deviation"),
+                                );
+                            });
+
+                        match options.tolerance {
+                            DimensionTolerance::Inherit |
+                            DimensionTolerance::None => {}
+                            DimensionTolerance::Symmetric => {
+                                ui.label("±");
+                                ui.add(
+                                    egui::DragValue::new(&mut options.symmetric)
+    .custom_parser(|text| {
+        text.trim()
+            .replace(',', ".")
+            .parse::<f64>()
+            .ok()
+            .filter(|v| v.is_finite())
+    })
+                                        .speed(0.001)
+                                        .range(0.0..=f64::MAX)
+                                        .max_decimals(8)
+                                );
+                            }
+                            DimensionTolerance::Deviation => {
+                                ui.label(crate::i18n::t("Upper:"));
+                                ui.add(
+                                    egui::DragValue::new(&mut options.upper)
+    .custom_parser(|text| {
+        text.trim()
+            .replace(',', ".")
+            .parse::<f64>()
+            .ok()
+            .filter(|v| v.is_finite())
+    })
+                                        .speed(0.001)
+                                        .max_decimals(8)
+                                );
+                                ui.label(crate::i18n::t("Lower:"));
+                                ui.add(
+                                    egui::DragValue::new(&mut options.lower)
+    .custom_parser(|text| {
+        text.trim()
+            .replace(',', ".")
+            .parse::<f64>()
+            .ok()
+            .filter(|v| v.is_finite())
+    })
+                                        .speed(0.001)
+                                        .max_decimals(8)
+                                );
+                            }
+                        }
+
+                        ui.separator();
+
+                        if ui.button(crate::i18n::t("Reset")).clicked() {
+                            *options = Default::default();
+                        }
+                    });
+                });
+        });
+}
+
 pub fn title_and_toolbar(app: &mut CadApp, ui: &mut egui::Ui) {
     let t = Tokens::get();
     let mac = ui.ctx().os().is_mac();
@@ -69,8 +258,8 @@ pub fn title_and_toolbar(app: &mut CadApp, ui: &mut egui::Ui) {
         if title_h > 0.0 {
             // The window's title bar: its free area moves the window and follows the system's double-click setting.
             let title = match app.session.state() {
-                Ok(st) if !app.ui.start_tab => format!("CADCraft      {}{}", st.title, if st.title.contains('.') { "" } else { ".dwg" }),
-                _ => format!("CADCraft      {}", crate::tl!("Start")),
+                Ok(st) if !app.ui.start_tab => format!("PantherCad      {}{}", st.title, if st.title.contains('.') { "" } else { ".dwg" }),
+                _ => format!("PantherCad      {}", crate::tl!("Start")),
             };
             let row = Rect::from_min_size(r.min, vec2(r.width(), title_h));
             ui.scope_builder(egui::UiBuilder::new().max_rect(row), |ui| {
@@ -164,6 +353,17 @@ pub fn title_and_toolbar(app: &mut CadApp, ui: &mut egui::Ui) {
             }
         }
     });
+
+    let dimension_active = app.session.running.as_ref()
+        .is_some_and(|r| matches!(
+            r.id.as_str(),
+            "dimlinear" | "dimaligned" |
+            "dimradius" | "dimdiameter"
+        ));
+
+    if dimension_active {
+        dimension_toolbar(app, ui);
+    }
 }
 
 /// File tabs: switcher, "+", Start, open drawings.
